@@ -1,24 +1,33 @@
-# Welcome to HealthAid (HealthPal) Documentation
+# System Architecture
 
-**HealthAid** is a comprehensive digital healthcare ecosystem designed to bridge the gap between patients, medical professionals, donors, and NGOs in Palestine. This documentation serves as the definitive guide for developers, stakeholders, and contributors to understand the architecture, API usage, and core functionalities of the platform.
+The HealthAid API follows a strict **Layered Architecture** to ensure the **Separation of Concerns (SoC)**. This design allows for easier unit testing and modular development.
 
-## 🚀 Mission Statement
-To provide a resilient, scalable, and secure backend infrastructure that ensures continuity of medical care, facilitates humanitarian aid, and manages emergency responses effectively, even in challenging environments with limited infrastructure.
+## 🏛️ Architectural Layers
 
-## 📚 Documentation Sections
-* **[Project Overview](Project-Overview)**: Vision, scope, and technology stack justifications.
-* **[System Architecture](System-Architecture)**: Layered design, services, and patterns.
-* **[Core Features](Core-Features)**: Detailed breakdown of modules (Telemedicine, Donations, Emergency).
-* **[API Documentation](API-Documentation)**: How to consume the endpoints, response formats, and error handling.
-* **[Database Design](Database-Design)**: Schema, relationships, and entities.
-* **[Developer Guide](Developer-Guide)**: Setup instructions for local development.
+### 1. Presentation Layer (Controllers)
+* **Location**: `/Controllers`
+* **Role**: The entry point for all HTTP requests.
+* **Function**: Controllers (e.g., `AppointmentsController`, `EmergencyController`) handle request validation, call the appropriate Service, and return standardized HTTP responses (`ApiResponse`). They contain **no business logic**.
 
-## 🛠️ Technology Stack Overview
-* **Framework**: ASP.NET Core Web API (.NET 8)
-* **Database**: MySQL
-* **ORM**: Entity Framework Core
-* **Documentation**: Swagger / OpenAPI 3.0
-* **Mapping**: AutoMapper
+### 2. Business Logic Layer (Services)
+* **Location**: `/Services`
+* **Role**: The heart of the application.
+* **Function**: Contains the core logic. Each service defines an Interface (e.g., `IDoctorService`) and an Implementation (`DoctorService`).
+* **Pattern**: We use **Dependency Injection (DI)** to inject these services into controllers, promoting loose coupling.
 
----
-*Created for the Advanced Software Engineering Course - Fall 2025.*
+### 3. Data Access Layer (Data & Models)
+* **Location**: `/Data` and `/Models`
+* **Role**: Database interaction.
+* **Function**:
+    * **AppDbContext**: Manages the EF Core database context.
+    * **Models**: Represents the database entities (e.g., `Patient`, `Consultation`).
+
+### 4. Data Transfer Objects (DTOs)
+* **Location**: `/DTOs`
+* **Role**: Data transport.
+* **Function**: Defines the shape of data sent over the network. We use separate DTOs for Requests (e.g., `CreateDoctorDto`) and Responses (e.g., `DoctorDto`) to hide internal database structure and enhance security.
+
+## 🛠️ Design Patterns Used
+* **Repository Pattern (via EF Core)**: Abstraction of data access.
+* **Dependency Injection**: Built-in .NET Core DI container for managing service lifecycles.
+* **AutoMapper Pattern**: To automatically map Entity objects to DTOs, reducing boilerplate code.
