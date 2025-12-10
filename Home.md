@@ -1,27 +1,36 @@
-# HealthPal API Documentation v1.0
+<html>
+<body>
+<!--StartFragment--><h1 style="font: 700 24px / 34px quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; margin-top: 0px !important; margin-right: 0px; margin-bottom: 16px; margin-left: 0px; color: rgb(15, 17, 21); letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><span>🏠 HealthAid Pro - Wiki Home</span></h1><h2 style="font: 700 22px / 32px quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; margin: 32px 0px 16px; color: rgb(15, 17, 21); letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><span>Welcome to the HealthAid Pro Documentation Hub</span></h2><p class="ds-markdown-paragraph" style="margin: 16px 0px; color: rgb(15, 17, 21); font-family: quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><strong style="font-weight: 600;"><span>HealthAid Pro</span></strong><span><span> </span>is a comprehensive digital healthcare platform built as a<span> </span></span><strong style="font-weight: 600;"><span>RESTful Web API</span></strong><span><span> </span>using<span> </span></span><strong style="font-weight: 600;"><a href="https://asp.net/" target="_blank" rel="noreferrer" style="color: rgb(57, 100, 254); transition: box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1); border-width: 1.2px 2.4px; border-style: solid; border-color: rgba(255, 255, 255, 0); margin-left: -3px; margin-right: -3px; text-decoration: none; position: relative;"><span>ASP.NET</span></a><span><span> </span>Core 8.0</span></strong><span>. Designed specifically to address healthcare accessibility challenges, this platform connects patients, doctors, medical NGOs, and donors through a secure, scalable, and feature-rich system.</span></p><h3 style="font: 700 20px / 30px quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; margin: 32px 0px 16px; color: rgb(15, 17, 21); letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><span>🌍 Project at a Glance</span></h3><div class="ds-scroll-area _1210dd7 c03cafe9" style="z-index: 0; position: relative; overflow-x: auto; scrollbar-width: none; color: rgb(15, 17, 21); font-family: quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><div class="ds-scroll-area__gutters" style="--scrollbar-bg: #e5e5e5; --scrollbar-hover: #d4d4d4; pointer-events: none; z-index: 1000; display: block; opacity: 1 !important; transition: opacity 0.1s ease-out 1s; position: sticky; top: 0px; left: 0px; right: 0px; height: 0px; --container-height: 323px;"><div class="ds-scroll-area__horizontal-gutter" style="position: absolute; padding: 2px 0px; left: 0px; right: 0px; top: 309px; height: 10px;"></div><div class="ds-scroll-area__vertical-gutter" style="position: absolute; padding: 0px 2px; right: 0px; top: 8px; bottom: -315px; width: 10px;"></div></div>
+Aspect | Details
+-- | --
+🎯 Purpose | Digital healthcare bridge for Palestinian communities
+🏗️ Architecture | RESTful API with N-Tier architecture
+💻 Technology | ASP.NET Core 8.0, SQL Server, Entity Framework Core
+📊 API Modules | 16+ comprehensive healthcare modules
+👥 User Roles | Patient, Doctor, NGO Admin, Donor, System Admin
+📚 Documentation | Full OpenAPI/Swagger specification
 
-HealthPal is a comprehensive digital healthcare platform designed to revolutionize healthcare access for Palestinians through technology. The platform bridges the gap between patients, healthcare providers, donors, and NGOs in a region where traditional healthcare infrastructure faces significant challenges.
+</div><h3 style="font: 700 20px / 30px quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; margin: 32px 0px 16px; color: rgb(15, 17, 21); letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><span>📈 Quick Stats</span></h3><ul style="margin: 16px 0px; padding-left: 18px; color: rgb(15, 17, 21); font-family: quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Oxygen, Ubuntu, Cantarell, &quot;Open Sans&quot;, &quot;Helvetica Neue&quot;, sans-serif; font-size: 16px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;"><li><p class="ds-markdown-paragraph" style="margin-top: 0px !important; margin-right: 0px; margin-bottom: 0px; margin-left: 0px;"><strong style="font-weight: 600;"><span>16+</span></strong><span><span> </span>Integrated API modules covering all healthcare aspects</span></p></li><li style="margin-top: 6px;"><p class="ds-markdown-paragraph" style="margin-top: 0px !important; margin-right: 0px; margin-bottom: 0px; margin-left: 0px;"><strong style="font-weight: 600;"><span>80+</span></strong><span><span> </span>RESTful endpoints with full CRUD operations</span></p></li><li style="margin-top: 6px;"><p class="ds-markdown-paragraph" style="margin-top: 0px !important; margin-right: 0px; margin-bottom: 0px; margin-left: 0px;"><strong style="font-weight: 600;"><span>5</span></strong><span><span> </span>Distinct user roles with granular permissions</span></p></li><li style="margin-top: 6px;"><p class="ds-markdown-paragraph" style="margin-top: 0px !important; margin-right: 0px; margin-bottom: 0px; margin-left: 0px;"><strong style="font-weight: 600;"><span>100%</span></strong><span><span> </span>C# codebase with clean architecture</span></p></li><li style="margin-top: 6px;"><p class="ds-markdown-paragraph" style="margin-top: 0px !important; margin-right: 0px; margin-bottom: 0px; margin-left: 0px;"><strong style="font-weight: 600;"><span>Full</span></strong><span><span> </span>JWT authentication and authorization</span></p></li></ul><!--EndFragment-->
+</body>
+</html>🏠 HealthAid Pro - Wiki Home
+Welcome to the HealthAid Pro Documentation Hub
+HealthAid Pro is a comprehensive digital healthcare platform built as a RESTful Web API using [ASP.NET](https://asp.net/) Core 8.0. Designed specifically to address healthcare accessibility challenges, this platform connects patients, doctors, medical NGOs, and donors through a secure, scalable, and feature-rich system.
 
-This API serves as the secure and scalable backend for the entire ecosystem.
+🌍 Project at a Glance
+Aspect	Details
+🎯 Purpose	Digital healthcare bridge for Palestinian communities
+🏗️ Architecture	RESTful API with N-Tier architecture
+💻 Technology	[ASP.NET](https://asp.net/) Core 8.0, SQL Server, Entity Framework Core
+📊 API Modules	16+ comprehensive healthcare modules
+👥 User Roles	Patient, Doctor, NGO Admin, Donor, System Admin
+📚 Documentation	Full OpenAPI/Swagger specification
+📈 Quick Stats
+16+ Integrated API modules covering all healthcare aspects
 
----
+80+ RESTful endpoints with full CRUD operations
 
-### Navigation
+5 Distinct user roles with granular permissions
 
-The following pages provide a deep dive into the system's architecture, functionality, and usage.
+100% C# codebase with clean architecture
 
-| Category | Page | Description |
-| :--- | :--- | :--- |
-| **Foundational** | 🏠 **[Project Overview]** | Executive summary, the challenge, and the HealthPal solution. |
-| | 🏗️ **[System Architecture]** | Layered design (Controllers, Services, DTOs), technology stack, and design motivations. |
-| | 🔒 **[Security & Authentication]** | JWT flow, role-based authorization, and user management endpoints. |
-| **Data & Core** | 🗄️ **[Database Design]** | High-level overview of core entities and relationships (Models folder). |
-| | ❤️ **[Core Features]** | Mapping business features (Consultations, Sponsorships, Logistics) to the API. |
-| **API Reference** | 🔗 **[API Reference]** | Categorized list of all available endpoints and HTTP methods. |
-| **Quality** | 🧪 **[Testing Strategy]** | Methodology for Unit, Integration, and Functional testing (Postman/Swagger). |
-
-### Quick Links
-
-*   **[Swagger UI]**: Interactive API documentation.
-*   **[GitHub Repository]**: Source code and version control.
-*   **[Getting Started]**: Step-by-step guide for local setup.
+Full JWT authentication and authorization
