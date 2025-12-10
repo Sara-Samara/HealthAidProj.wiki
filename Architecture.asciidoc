@@ -1,0 +1,158 @@
+= HealthAid Pro System Architecture
+:author: فريق التطوير
+:doctype: article
+:icons: font
+:source-highlighter: csharp
+:figure-caption!:
+
+[abstract]
+.نظرة عامة
+يتبع HealthAid Pro بنية N-Tier حديثة ومتعددة الطبقات مصممة لتحقيق قابلية التوسع والصيانة والأمان. تفصل هذه البنية المخاوف بشكل نظيف مع السماح لكل طبقة بالتطور بشكل مستقل.
+
+== 🛠️ المكدس التقني وتبريره
+
+[cols="2,2,6", options="header"]
+|===
+| الفئة | التقنية/الإصدار | التبرير
+
+| إطار الواجهة الخلفية
+| ASP.NET Core 8.0 & C# 12.0
+| أداء على مستوى المؤسسات مع حقن التبعية المدمج، وخطوط أنابيب middleware قوية، ودعم ممتاز لبناء واجهات API من نوع RESTful. يقلل نظام الكتابة القوية (Strong Typing) من أخطاء وقت التشغيل في تطبيقات الرعاية الصحية الحرجة.
+
+| قاعدة البيانات و ORM
+| SQL Server & Entity Framework Core
+| *SQL Server:* مطلب إلزامي وفقًا لمواصفات الدورة. يوفر الامتثال لـ ACID، وسلامة المعاملات، وميزات الأمان المتقدمة الضرورية لبيانات الرعاية الصحية.
+| *EF Core:* تعزيز الإنتاجية عبر ترحيلات Code-First، ودعم LINQ، وتقليل التعليمات البرمجية المتكررة مع الحفاظ على سلامة النوع.
+
+| تصميم واجهات API
+| RESTful Architecture & Swagger/OpenAPI 3.0
+| *RESTful:* معيار صناعي مع عناوين URL تعتمد على الموارد، وعمليات عديمة الحالة (Stateless). أسهل للاستهلاك من قبل الواجهات الأمامية/المحمولة.
+| *Swagger/OpenAPI:* توثيق تلقائي ومتزامن مع تغييرات الكود وواجهة اختبار تفاعلية.
+
+| المصادقة والأمان
+| JWT Bearer Tokens & ASP.NET Core Identity
+| *JWT:* مصادقة عديمة الحالة وقابلة للتوسع. يتيح التحكم الدقيق في الأذونات عبر المطالبات (Claims).
+| *Identity:* ميزات أمان مدمجة لتجزئة كلمات المرور، وإدارة المستخدمين، والترخيص القائم على الدور.
+|===
+
+== 💡 أنماط ومبادئ التصميم
+
+=== نمط Repository (المستودع)
+[source, csharp]
+----
+// Example Repository Interface
+public interface IAppointmentRepository
+{
+    Task<Appointment> GetByIdAsync(Guid id);
+    Task<IEnumerable<Appointment>> GetByPatientIdAsync(Guid patientId);
+    Task<Appointment> AddAsync(Appointment appointment);
+    Task UpdateAsync(Appointment appointment);
+    Task DeleteAsync(Guid id);
+}
+----
+*التبرير:* يفصل منطق الوصول إلى البيانات، مما يجعل طبقة الأعمال مستقلة عن تفاصيل الثبات (Persistence). يسهل اختبار الوحدة عبر الـ Mocking.
+
+=== نمط Service Layer (طبقة الخدمة)
+[source, csharp]
+----
+// Example Service Implementation
+public class AppointmentService : IAppointmentService
+{
+    private readonly IAppointmentRepository _repository;
+    private readonly INotificationService _notificationService;
+
+    public async Task<Appointment> CreateAppointmentAsync(CreateAppointmentDto dto)
+    {
+        // Business logic validation
+        // Domain rule enforcement
+        // Coordination of multiple repositories
+        // Transaction management
+    }
+}
+----
+*التبرير:* يغلف منطق الأعمال بشكل منفصل عن وحدات التحكم (Controllers)، مما يعزز المسؤولية الواحدة (Single Responsibility) وقابلية الاختبار.
+
+=== نمط DTO (كائنات نقل البيانات)
+*التبرير:* يفصل عقود واجهة برمجة التطبيقات (API contracts) عن نماذج المجال الداخلية، مما يعزز الأمان ويسمح بالتطور المستقل للطبقات.
+
+=== حقن التبعية (Dependency Injection)
+*التبرير:* يعزز الاقتران المرن (Loose Coupling)، ويحسن قابلية الاختبار من خلال الحقن في المُنشئ (Constructor Injection)، ويدير دورات حياة الكائنات تلقائيًا.
+
+== 📂 هيكل المجلدات (Folder Structure)
+
+[listing]
+----
+HealthAidAPI/
+├── Controllers/         # نقاط نهاية API (Appointments, Patients, Doctors, etc.)
+├── Models/              # كيانات المجال ونماذج قاعدة البيانات
+├── DTOs/                # كائنات نقل البيانات (API contracts)
+│   ├── Appointments/
+│   ├── Patients/
+│   └── ...
+├── Services/            # تطبيق منطق الأعمال
+│   ├── Interfaces/      # عقود الخدمات
+│   └── Implementations/ # تطبيقات الخدمات
+├── Data/                # طبقة الوصول إلى البيانات
+│   ├── Repositories/    # تطبيقات المستودعات
+│   └── Context/         # Entity Framework DbContext
+├── Helpers/             # أدوات ومساعدات مساعدة
+├── Migrations/          # ترحيلات Entity Framework
+├── Program.cs           # نقطة دخول التطبيق
+└── appsettings.json     # التكوين
+----
+
+== 🗺️ الهندسة المعمارية عالية المستوى
+
+.مخطط تدفق النظام
+[plantuml, high-level-architecture, svg]
+----
+@startuml
+skinparam stateFontName Helvetica
+skinparam defaultFontName Helvetica
+
+left to right direction
+
+package "Client Layer" {
+    [Web App] as A
+    [Mobile App] as B
+    [3rd Party Integrations] as C
+}
+
+package "API Gateway Layer" {
+    [Request Routing & Composition] as D
+    [Rate Limiting & Caching] as E
+    [API Versioning] as F
+}
+
+package "Presentation Layer" {
+    [ASP.NET Core Controllers] as G
+}
+
+package "Business Logic Layer" {
+    [Services] as H
+    [Domain Models] as I
+}
+
+package "Data Access Layer" {
+    [Repositories/UnitOfWork] as J
+    [Entity Framework Core] as K
+}
+
+package "Data Storage Layer" {
+    [SQL Server] as L
+    [Redis Cache] as M
+}
+
+A --> D
+B --> D
+C --> D
+D --> G
+G --> H
+H --> J
+J --> K
+K --> L
+K --> M
+I --> H
+@enduml
+----
+*ملاحظة:* لكي يعمل هذا المخطط، يجب معالجة كود PlantUML بواسطة محرك Asciidoctor يدعم هذه الإضافة.
