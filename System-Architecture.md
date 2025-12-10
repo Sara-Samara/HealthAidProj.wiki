@@ -1,14 +1,24 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h2 data-path-to-node="10" class="" style="font-family: &quot;Google Sans&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;">2. Technical Stack and Architectural Justification</h2><p data-path-to-node="11" style="font-family: &quot;Google Sans Text&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;"><span class="" style="font-family: &quot;Google Sans Text&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;">The technical choices were made to ensure high performance,</span><span class="" style="font-family: &quot;Google Sans Text&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;"> maintainability,</span><span class="" style="font-family: &quot;Google Sans Text&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;"> and security,</span><span class="" style="font-family: &quot;Google Sans Text&quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important;"> directly addressing the project's complex requirements and mandatory constraints (as noted in the project PDF).</span></p>
-Component | Technology Used | Justification (Why?)
--- | -- | --
-Backend Framework | C# with ASP.NET Core Web API | Chosen for its high performance, cross-platform capability, and enterprise-level features. Its Strong Typing greatly improves maintainability and reduces runtime errors, crucial for a medical application.
-Database | MySQL | (Mandatory Requirement) A reliable, open-source RDBMS suitable for handling the complex relational data of patients, appointments, and financial transactions.
-ORM | Entity Framework Core (EF Core) | Streamlines database interaction using object-oriented principles, increasing developer productivity and facilitating easy migration and schema management.
-Data Mapping | AutoMapper | Enforces the separation between Database Entities (Models) and Data Transfer Objects (DTOs), enhancing security by preventing over-posting and limiting sensitive data exposure.
-API Documentation | Swagger (OpenAPI 3.0) | Provides an interactive and live documentation interface (Swagger UI) for front-end developers to easily understand and test the endpoints.
+# Welcome to HealthAid (HealthPal) Documentation
 
-</body></html><!--EndFragment-->
-</body>
-</html>
+**HealthAid** is a comprehensive digital healthcare ecosystem designed to bridge the gap between patients, medical professionals, donors, and NGOs in Palestine. This documentation serves as the definitive guide for developers, stakeholders, and contributors to understand the architecture, API usage, and core functionalities of the platform.
+
+## 🚀 Mission Statement
+To provide a resilient, scalable, and secure backend infrastructure that ensures continuity of medical care, facilitates humanitarian aid, and manages emergency responses effectively, even in challenging environments with limited infrastructure.
+
+## 📚 Documentation Sections
+* **[Project Overview](Project-Overview)**: Vision, scope, and technology stack justifications.
+* **[System Architecture](System-Architecture)**: Layered design, services, and patterns.
+* **[Core Features](Core-Features)**: Detailed breakdown of modules (Telemedicine, Donations, Emergency).
+* **[API Documentation](API-Documentation)**: How to consume the endpoints, response formats, and error handling.
+* **[Database Design](Database-Design)**: Schema, relationships, and entities.
+* **[Developer Guide](Developer-Guide)**: Setup instructions for local development.
+
+## 🛠️ Technology Stack Overview
+* **Framework**: ASP.NET Core Web API (.NET 8)
+* **Database**: MySQL
+* **ORM**: Entity Framework Core
+* **Documentation**: Swagger / OpenAPI 3.0
+* **Mapping**: AutoMapper
+
+---
+*Created for the Advanced Software Engineering Course - Fall 2025.*
