@@ -2,7 +2,7 @@
 - [🏠 Home](Home)
 - [📖 Project Overview](Project-Overview)
 - [🏗 System Architecture](System-Architecture)
-- [🔐 Security & Authentication](Security-Authentication)
+- [🔐 Database Schema](Database-Schema)
 - [🗄 Database Design](Database-Design)
 - [📡 API Documentation](API-Documentation)
 - [🧪 Testing Strategy](Testing-Strategy)
