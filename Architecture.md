@@ -1,417 +1,203 @@
 # 🏗️ System Architecture
 
-## Overview
+## Technical Overview
 
-HealthAid Pro follows a **modern, layered N-Tier architecture** designed for scalability, maintainability, and security. This architecture separates concerns cleanly while allowing each layer to evolve independently.
+HealthAid Pro is built on a **modern, layered architecture** using **ASP.NET Core 8.0** that follows industry best practices for scalability, maintainability, and security.
 
-## Architecture Diagram
+## Technology Stack
 
-```mermaid
-graph TB
-    subgraph "Client Layer"
-        CL1[Web Browser]
-        CL2[Mobile App]
-        CL3[Third-party Systems]
-    end
-    
-    subgraph "Load Balancer"
-        LB[Azure Load Balancer]
-    end
-    
-    subgraph "API Gateway Layer"
-        GW1[API Gateway 1]
-        GW2[API Gateway 2]
-    end
-    
-    subgraph "Presentation Layer"
-        A1[Appointments Controller]
-        A2[Patients Controller]
-        A3[Doctors Controller]
-        A4[...16+ Controllers]
-    end
-    
-    subgraph "Business Logic Layer"
-        S1[Appointment Service]
-        S2[Patient Service]
-        S3[Doctor Service]
-        S4[... Service Layer]
-    end
-    
-    subgraph "Data Access Layer"
-        R1[Appointment Repository]
-        R2[Patient Repository]
-        R3[Doctor Repository]
-        R4[Unit of Work]
-    end
-    
-    subgraph "Persistence Layer"
-        EF[Entity Framework Core]
-    end
-    
-    subgraph "Data Storage"
-        DB[(SQL Server<br/>Primary Database)]
-        CACHE[(Redis Cache<br/>Session & Cache)]
-        BLOB[Azure Blob Storage<br/>Medical Documents]
-    end
-    
-    subgraph "External Services"
-        EXT1[Payment Gateway]
-        EXT2[Email Service]
-        EXT3[SMS Gateway]
-        EXT4[Drug API]
-    end
-    
-    CL1 --> LB
-    CL2 --> LB
-    CL3 --> LB
-    LB --> GW1
-    LB --> GW2
-    GW1 --> A1
-    GW1 --> A2
-    GW2 --> A3
-    GW2 --> A4
-    A1 --> S1
-    A2 --> S2
-    A3 --> S3
-    A4 --> S4
-    S1 --> R1
-    S2 --> R2
-    S3 --> R3
-    S1 --> R4
-    R1 --> EF
-    R2 --> EF
-    R3 --> EF
-    EF --> DB
-    EF --> CACHE
-    S4 --> BLOB
-    S1 --> EXT1
-    S2 --> EXT2
-    S3 --> EXT3
-    S4 --> EXT4
-    
-    style DB fill:#e1f5fe
-    style CACHE fill:#f3e5f5
-    style BLOB fill:#e8f5e8
-    style EXT1 fill:#fff3e0
-    style EXT2 fill:#fff3e0
-    style EXT3 fill:#fff3e0
-    style EXT4 fill:#fff3e0
+| Component | Technology | Justification |
+|-----------|------------|---------------|
+| **Framework** | ASP.NET Core 8.0 | High-performance, cross-platform, built-in dependency injection, excellent for REST APIs |
+| **Language** | C# 12.0 | Strong typing, modern features, robust ecosystem for enterprise applications |
+| **Database** | SQL Server | ACID compliance, transactional integrity, advanced security for healthcare data |
+| **ORM** | Entity Framework Core | Productivity, LINQ support, code-first migrations, change tracking |
+| **API Documentation** | Swagger/OpenAPI 3.0 | Automatic documentation, interactive testing, industry standard |
+| **Authentication** | JWT Bearer Tokens | Stateless, scalable, secure token-based authentication |
+| **Version Control** | Git with GitHub | Collaboration, branching, project tracking requirements |
+
+## Architecture Layers
+
+### 1. **Presentation Layer** (`Controllers/`)
+Handles HTTP requests and responses, input validation, and route mapping.
+
+**Structure:**
+```
+Controllers/
+├── AppointmentsController.cs
+├── ConsultationsController.cs
+├── DoctorsController.cs
+├── PatientsController.cs
+├── EmergencyController.cs
+└── ... (16 total controllers)
 ```
 
-## Technology Stack & Justification
-
-### Backend Framework
-
-| Technology | Version | Justification |
-|------------|---------|---------------|
-| **ASP.NET Core** | 8.0 | **Enterprise-grade performance** with built-in dependency injection, robust middleware pipeline, and excellent support for building RESTful APIs. The strong typing system reduces runtime errors in critical healthcare applications. |
-| **C#** | 12.0 | **Modern language features** (records, pattern matching, primary constructors) combined with **strong typing** ensure data integrity and prevent common errors in healthcare data processing. Excellent async/await support for high concurrency. |
-
-### Database & ORM
-
-| Technology | Justification |
-|------------|---------------|
-| **SQL Server** | **Mandatory requirement** per course specifications. Provides **ACID compliance**, **transactional integrity**, and **advanced security features** (TDE, Always Encrypted) essential for healthcare data. Excellent integration with Azure for potential cloud deployment. |
-| **Entity Framework Core** | **Productivity boost** through code-first migrations, LINQ support, and change tracking. Reduces boilerplate data access code while maintaining type safety. Supports complex healthcare data relationships and transactions. |
-
-### API Design & Documentation
-
-| Technology | Justification |
-|------------|---------------|
-| **RESTful Architecture** | **Industry standard** with predictable resource-based URLs, stateless operations, and HTTP semantics. Easier for frontend/mobile consumption compared to GraphQL for our structured data model. Supports HTTP caching strategies. |
-| **Swagger/OpenAPI 3.0** | **Automatic documentation** that stays synchronized with code changes. Provides interactive testing interface for developers and clear API contracts. Required by course specifications for API documentation. |
-
-### Authentication & Security
-
-| Technology | Justification |
-|------------|---------------|
-| **JWT Bearer Tokens** | **Stateless authentication** that scales well across multiple servers. Standardized approach widely supported by client libraries. Allows fine-grained permission control through claims and roles. Short-lived tokens enhance security. |
-| **ASP.NET Core Identity** | **Built-in security features** for password hashing, user management, and role-based authorization. Extensible for custom healthcare-specific requirements. Provides 2FA support for enhanced security. |
-| **Role-Based Access Control** | **Granular permissions** system matching healthcare workflow requirements. Clear separation between patient, doctor, NGO admin, and system admin roles with appropriate access levels. |
-
-### Development & Operations
-
-| Technology | Justification |
-|------------|---------------|
-| **Git & GitHub** | **Mandatory version control** as per course requirements. Enables collaborative development, branching strategies, and code review workflows essential for team projects. Integration with CI/CD pipelines. |
-| **xUnit & Moq** | **Testing framework** integrated with .NET ecosystem for unit and integration testing. Supports test-driven development practices. Mocking library for isolating dependencies during testing. |
-| **Serilog** | **Structured logging** for better debugging and monitoring. Supports multiple sinks (Console, File, Database, Elasticsearch). Essential for audit trails in healthcare applications. |
-
-## Design Patterns & Principles
-
-### 1. Repository Pattern
+**Example Controller Pattern:**
 ```csharp
-// 📁 Data/Repositories/IAppointmentRepository.cs
-public interface IAppointmentRepository
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class AppointmentsController : ControllerBase
 {
-    Task<Appointment> GetByIdAsync(Guid id);
-    Task<IEnumerable<Appointment>> GetByPatientIdAsync(Guid patientId);
-    Task<IEnumerable<Appointment>> GetByDoctorIdAsync(Guid doctorId);
-    Task<IEnumerable<Appointment>> GetUpcomingAsync(DateTime fromDate);
-    Task<Appointment> AddAsync(Appointment appointment);
-    Task UpdateAsync(Appointment appointment);
-    Task DeleteAsync(Guid id);
-    Task<bool> ExistsAsync(Guid id);
-}
-
-// 📁 Data/Repositories/AppointmentRepository.cs
-public class AppointmentRepository : IAppointmentRepository
-{
-    private readonly HealthAidDbContext _context;
+    private readonly IAppointmentService _appointmentService;
     
-    public AppointmentRepository(HealthAidDbContext context)
+    public AppointmentsController(IAppointmentService appointmentService)
     {
-        _context = context;
+        _appointmentService = appointmentService;
     }
     
-    public async Task<Appointment> GetByIdAsync(Guid id)
+    [HttpGet]
+    public async Task<IActionResult> GetAppointments([FromQuery] AppointmentFilterDto filter)
     {
-        return await _context.Appointments
-            .Include(a => a.Patient)
-            .Include(a => a.Doctor)
-            .FirstOrDefaultAsync(a => a.Id == id);
+        var appointments = await _appointmentService.GetAppointmentsAsync(filter);
+        return Ok(appointments);
     }
-    
-    // Implementation continues...
 }
 ```
-**Justification**: Abstracts data access logic, making the business layer independent of persistence details. Facilitates unit testing through mocking. Centralizes data access logic for each entity.
 
-### 2. Unit of Work Pattern
+### 2. **Business Logic Layer** (`Services/`)
+Contains core application logic, business rules, and workflow coordination.
+
+**Structure:**
+```
+Services/
+├── Interfaces/
+│   ├── IAppointmentService.cs
+│   ├── IConsultationService.cs
+│   └── ...
+└── Implementations/
+    ├── AppointmentService.cs
+    ├── ConsultationService.cs
+    └── ...
+```
+
+**Service Responsibilities:**
+- Validate business rules
+- Coordinate between multiple entities
+- Handle transaction logic
+- Implement domain-specific workflows
+
+### 3. **Data Access Layer** (`Data/`, `Repositories/`)
+Manages data persistence, database operations, and entity mapping.
+
+**Key Components:**
+- `ApplicationDbContext`: Entity Framework Core DbContext
+- Repository pattern for data abstraction
+- Unit of Work for transaction management
+
+### 4. **Domain Models** (`Models/`)
+Represents core business entities and their relationships.
+
+**Based on the file structure:**
+```
+Models/
+├── Appointment.cs
+├── Consultation.cs
+├── Doctor.cs
+├── Patient.cs
+├── Emergency/
+│   ├── EmergencyCase.cs
+│   └── EmergencyResponder.cs
+├── NGO.cs
+├── Equipment.cs
+└── ... (22 total model classes)
+```
+
+## Design Patterns Implemented
+
+### Repository Pattern
 ```csharp
-// 📁 Data/UnitOfWork/IUnitOfWork.cs
-public interface IUnitOfWork : IDisposable
+public interface IRepository<T> where T : class
 {
-    IAppointmentRepository Appointments { get; }
-    IPatientRepository Patients { get; }
-    IDoctorRepository Doctors { get; }
-    IConsultationRepository Consultations { get; }
-    // ... other repositories
-    
-    Task<int> CompleteAsync();
-    Task BeginTransactionAsync();
-    Task CommitTransactionAsync();
-    Task RollbackTransactionAsync();
-}
-
-// 📁 Data/UnitOfWork/UnitOfWork.cs
-public class UnitOfWork : IUnitOfWork
-{
-    private readonly HealthAidDbContext _context;
-    private IDbContextTransaction _transaction;
-    
-    private IAppointmentRepository _appointments;
-    private IPatientRepository _patients;
-    // ... other repository instances
-    
-    public UnitOfWork(HealthAidDbContext context)
-    {
-        _context = context;
-    }
-    
-    public IAppointmentRepository Appointments =>
-        _appointments ??= new AppointmentRepository(_context);
-    
-    public async Task<int> CompleteAsync()
-    {
-        return await _context.SaveChangesAsync();
-    }
-    
-    public async Task BeginTransactionAsync()
-    {
-        _transaction = await _context.Database.BeginTransactionAsync();
-    }
-    
-    // Implementation continues...
+    Task<T> GetByIdAsync(Guid id);
+    Task<IEnumerable<T>> GetAllAsync();
+    Task AddAsync(T entity);
+    Task UpdateAsync(T entity);
+    Task DeleteAsync(T entity);
 }
 ```
-**Justification**: Ensures data consistency by grouping multiple operations into a single transaction. Simplifies repository management and ensures all repositories use the same DbContext instance.
 
-### 3. Service Layer Pattern
+### Service Layer Pattern
 ```csharp
-// 📁 Services/Interfaces/IAppointmentService.cs
-public interface IAppointmentService
-{
-    Task<AppointmentDto> GetByIdAsync(Guid id);
-    Task<PagedResult<AppointmentDto>> GetAllAsync(int page, int pageSize);
-    Task<AppointmentDto> CreateAsync(CreateAppointmentDto dto);
-    Task<AppointmentDto> UpdateAsync(Guid id, UpdateAppointmentDto dto);
-    Task<bool> DeleteAsync(Guid id);
-    Task<AppointmentDto> RescheduleAsync(Guid id, RescheduleAppointmentDto dto);
-    Task<AppointmentDto> CancelAsync(Guid id, string cancellationReason);
-    Task<IEnumerable<AppointmentDto>> GetUpcomingAsync(Guid userId, UserRole role);
-    Task<AppointmentStatsDto> GetStatsAsync();
-}
-
-// 📁 Services/AppointmentService.cs
 public class AppointmentService : IAppointmentService
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
+    private readonly IAppointmentRepository _repository;
     private readonly INotificationService _notificationService;
-    private readonly ILogger<AppointmentService> _logger;
     
-    public AppointmentService(
-        IUnitOfWork unitOfWork,
-        IMapper mapper,
-        INotificationService notificationService,
-        ILogger<AppointmentService> logger)
+    public async Task<Appointment> CreateAppointmentAsync(CreateAppointmentDto dto)
     {
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
-        _notificationService = notificationService;
-        _logger = logger;
-    }
-    
-    public async Task<AppointmentDto> CreateAsync(CreateAppointmentDto dto)
-    {
-        _logger.LogInformation("Creating appointment for patient {PatientId}", dto.PatientId);
-        
-        // Business logic validation
-        var patient = await _unitOfWork.Patients.GetByIdAsync(dto.PatientId);
-        if (patient == null)
-            throw new NotFoundException($"Patient with ID {dto.PatientId} not found");
-        
-        var doctor = await _unitOfWork.Doctors.GetByIdAsync(dto.DoctorId);
-        if (doctor == null)
-            throw new NotFoundException($"Doctor with ID {dto.DoctorId} not found");
-        
-        // Check doctor availability
-        var isAvailable = await IsDoctorAvailableAsync(doctor.Id, dto.ScheduledTime);
-        if (!isAvailable)
-            throw new ConflictException("Doctor is not available at the requested time");
-        
-        // Create appointment
-        var appointment = _mapper.Map<Appointment>(dto);
-        appointment.Status = AppointmentStatus.Pending;
-        appointment.CreatedAt = DateTime.UtcNow;
-        
-        await _unitOfWork.Appointments.AddAsync(appointment);
-        await _unitOfWork.CompleteAsync();
-        
-        // Send notifications
-        await _notificationService.SendAppointmentCreatedAsync(appointment);
-        
-        _logger.LogInformation("Appointment {AppointmentId} created successfully", appointment.Id);
-        
-        return _mapper.Map<AppointmentDto>(appointment);
-    }
-    
-    private async Task<bool> IsDoctorAvailableAsync(Guid doctorId, DateTime scheduledTime)
-    {
-        var existingAppointments = await _unitOfWork.Appointments
-            .GetByDoctorIdAndDateAsync(doctorId, scheduledTime.Date);
-            
-        return !existingAppointments.Any(a => 
-            a.ScheduledTime <= scheduledTime && 
-            a.ScheduledTime.AddMinutes(a.DurationMinutes) > scheduledTime &&
-            a.Status != AppointmentStatus.Cancelled);
+        // Business logic: Check doctor availability
+        // Business logic: Validate patient eligibility
+        // Business logic: Send confirmation notifications
     }
 }
 ```
-**Justification**: Encapsulates business logic separately from controllers, promoting single responsibility and testability. Centralizes business rules and validation logic.
 
-### 4. DTO Pattern (Data Transfer Objects)
+### DTO Pattern (Data Transfer Objects)
+Separates internal models from API contracts for security and flexibility.
+
+**Example Structure:**
+```
+DTOs/
+├── Appointments/
+│   ├── AppointmentDto.cs
+│   ├── CreateAppointmentDto.cs
+│   ├── UpdateAppointmentDto.cs
+│   └── AppointmentStatsDto.cs
+├── Patients/
+│   ├── PatientDto.cs
+│   ├── CreatePatientDto.cs
+│   └── PatientStatsDto.cs
+└── ... (40+ DTO classes)
+```
+
+## API Design Principles
+
+### RESTful Conventions
+- **Resource-based URLs**: `/api/{resource}/{id}`
+- **Proper HTTP Methods**: GET, POST, PUT, DELETE, PATCH
+- **Stateless operations**: Each request contains all necessary information
+- **HATEOAS**: Planned for future implementation
+
+### Endpoint Naming Strategy
 ```csharp
-// 📁 DTOs/Appointments/CreateAppointmentDto.cs
-using System.ComponentModel.DataAnnotations;
+// Collection endpoints
+GET    /api/appointments          // Get all appointments
+POST   /api/appointments          // Create new appointment
 
-namespace HealthAidAPI.DTOs.Appointments
-{
-    /// <summary>
-    /// 📋 DTO for creating a new medical appointment
-    /// </summary>
-    public class CreateAppointmentDto
-    {
-        [Required(ErrorMessage = "Patient ID is required")]
-        public Guid PatientId { get; set; }
-        
-        [Required(ErrorMessage = "Doctor ID is required")]
-        public Guid DoctorId { get; set; }
-        
-        [Required(ErrorMessage = "Scheduled time is required")]
-        [FutureDate(ErrorMessage = "Scheduled time must be in the future")]
-        public DateTime ScheduledTime { get; set; }
-        
-        [Range(15, 120, ErrorMessage = "Duration must be between 15 and 120 minutes")]
-        public int DurationMinutes { get; set; } = 30;
-        
-        [Required(ErrorMessage = "Consultation type is required")]
-        [RegularExpression("^(Video|Audio|InPerson)$", 
-            ErrorMessage = "Consultation type must be Video, Audio, or InPerson")]
-        public string ConsultationType { get; set; }
-        
-        [StringLength(500, ErrorMessage = "Reason cannot exceed 500 characters")]
-        public string Reason { get; set; }
-        
-        public string Notes { get; set; }
-    }
-    
-    // Custom validation attribute
-    public class FutureDateAttribute : ValidationAttribute
-    {
-        protected override ValidationResult IsValid(object value, ValidationContext context)
-        {
-            if (value is DateTime dateTime)
-            {
-                if (dateTime <= DateTime.UtcNow)
-                {
-                    return new ValidationResult(ErrorMessage ?? "Date must be in the future");
-                }
-            }
-            return ValidationResult.Success;
-        }
-    }
-}
+// Resource endpoints
+GET    /api/appointments/{id}     // Get specific appointment
+PUT    /api/appointments/{id}     // Update entire appointment
+PATCH  /api/appointments/{id}     // Partial update
+DELETE /api/appointments/{id}     // Delete appointment
 
-// 📁 DTOs/Appointments/AppointmentDto.cs
-public class AppointmentDto
+// Action endpoints
+PATCH  /api/appointments/{id}/reschedule
+PATCH  /api/appointments/{id}/cancel
+PATCH  /api/appointments/{id}/confirm
+
+// Relationship endpoints
+GET    /api/appointments/doctor/{doctorId}
+GET    /api/appointments/patient/{patientId}
+```
+
+### Response Standardization
+All API responses follow a consistent format:
+
+```json
 {
-    public Guid Id { get; set; }
-    public string PatientName { get; set; }
-    public string DoctorName { get; set; }
-    public DateTime ScheduledTime { get; set; }
-    public int DurationMinutes { get; set; }
-    public string Status { get; set; }
-    public string ConsultationType { get; set; }
-    public string Reason { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? UpdatedAt { get; set; }
+  "data": { /* response data */ },
+  "message": "Operation successful",
+  "isSuccess": true,
+  "errors": null
 }
 ```
-**Justification**: Separates API contracts from internal domain models, enhancing security (prevents over-posting attacks) and allowing independent evolution of API and domain layers. Provides clear data contracts for clients.
 
-### 5. Dependency Injection
+## Authentication & Authorization
+
+### JWT Implementation
 ```csharp
-// 📁 Program.cs
-var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-// Database Context
-builder.Services.AddDbContext<HealthAidDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// Repositories
-builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-builder.Services.AddScoped<IPatientRepository, PatientRepository>();
-builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-// Services
-builder.Services.AddScoped<IAppointmentService, AppointmentService>();
-builder.Services.AddScoped<IPatientService, PatientService>();
-builder.Services.AddScoped<IDoctorService, DoctorService>();
-builder.Services.AddScoped<INotificationService, NotificationService>();
-
-// AutoMapper
-builder.Services.AddAutoMapper(typeof(Program).Assembly);
-
-// JWT Authentication
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -420,508 +206,493 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidIssuer = Configuration["Jwt:Issuer"],
+            ValidAudience = Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]))
+                Encoding.UTF8.GetBytes(Configuration["Jwt:Key"]))
         };
     });
-
-// Authorization Policies
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("PatientOnly", policy => 
-        policy.RequireRole("Patient"));
-    
-    options.AddPolicy("DoctorOnly", policy => 
-        policy.RequireRole("Doctor"));
-    
-    options.AddPolicy("NGOAdmin", policy => 
-        policy.RequireRole("NGOAdmin"));
-    
-    options.AddPolicy("SystemAdmin", policy => 
-        policy.RequireRole("SystemAdmin"));
-});
-```
-**Justification**: Promotes loose coupling, improves testability through constructor injection, and manages object lifetimes automatically. Centralized configuration makes it easy to swap implementations.
-
-## Folder Structure
-
-```
-HealthAidAPI/
-├── 📁 Controllers/                    # API Endpoints (Presentation Layer)
-│   ├── AppointmentsController.cs
-│   ├── PatientsController.cs
-│   ├── DoctorsController.cs
-│   ├── ConsultationsController.cs
-│   ├── AuthController.cs
-│   ├── NGOsController.cs
-│   └── ... (16+ controllers)
-│
-├── 📁 Models/                         # Domain Entities (Business Layer)
-│   ├── Appointment.cs
-│   ├── Patient.cs
-│   ├── Doctor.cs
-│   ├── Consultation.cs
-│   ├── Prescription.cs
-│   ├── NGO.cs
-│   └── ... (all domain models)
-│
-├── 📁 DTOs/                           # Data Transfer Objects
-│   ├── 📁 Appointments/
-│   │   ├── AppointmentDto.cs
-│   │   ├── CreateAppointmentDto.cs
-│   │   ├── UpdateAppointmentDto.cs
-│   │   └── RescheduleAppointmentDto.cs
-│   ├── 📁 Patients/
-│   ├── 📁 Doctors/
-│   └── ... (DTOs for all modules)
-│
-├── 📁 Services/                       # Business Logic Layer
-│   ├── 📁 Interfaces/                 # Service Contracts
-│   │   ├── IAppointmentService.cs
-│   │   ├── IPatientService.cs
-│   │   ├── IDoctorService.cs
-│   │   └── ...
-│   ├── 📁 Implementations/            # Service Implementations
-│   │   ├── AppointmentService.cs
-│   │   ├── PatientService.cs
-│   │   ├── DoctorService.cs
-│   │   └── ...
-│   └── 📁 Validators/                 # Fluent Validation
-│       ├── CreateAppointmentValidator.cs
-│       ├── CreatePatientValidator.cs
-│       └── ...
-│
-├── 📁 Data/                           # Data Access Layer
-│   ├── 📁 Repositories/               # Repository Implementations
-│   │   ├── IAppointmentRepository.cs
-│   │   ├── AppointmentRepository.cs
-│   │   ├── IPatientRepository.cs
-│   │   ├── PatientRepository.cs
-│   │   └── ...
-│   ├── 📁 UnitOfWork/                 # Unit of Work Pattern
-│   │   ├── IUnitOfWork.cs
-│   │   └── UnitOfWork.cs
-│   └── 📁 Context/                    # Entity Framework Context
-│       └── HealthAidDbContext.cs
-│
-├── 📁 Helpers/                        # Utilities and Helpers
-│   ├── ApiResponse.cs                 # Standard API response wrapper
-│   ├── PagedResult.cs                 # Pagination helper
-│   ├── Exceptions/                    # Custom exceptions
-│   │   ├── NotFoundException.cs
-│   │   ├── ValidationException.cs
-│   │   └── ...
-│   └── 📁 Extensions/                 # Extension methods
-│       ├── ServiceExtensions.cs
-│       ├── ClaimsPrincipalExtensions.cs
-│       └── ...
-│
-├── 📁 Migrations/                     # Entity Framework migrations
-├── 📁 Properties/                     # Project properties
-│   └── launchSettings.json
-│
-├── 📁 Middleware/                     # Custom middleware
-│   ├── ErrorHandlingMiddleware.cs
-│   ├── RequestLoggingMiddleware.cs
-│   └── ...
-│
-├── 📁 Configuration/                  # Configuration files
-│   ├── appsettings.json
-│   ├── appsettings.Development.json
-│   └── ...
-│
-├── Program.cs                         # Application entry point
-├── Startup.cs                         # Startup configuration
-├── HealthAidAPI.csproj                # Project file
-└── HealthAidAPI.sln                   # Solution file
 ```
 
-## Key Architectural Decisions
+### Role-Based Access Control
+Five distinct user roles with granular permissions:
 
-### 1. Why REST over GraphQL?
-| Aspect | REST Choice | Justification |
-|--------|------------|---------------|
-| **Caching** | HTTP-level caching | Built-in support via HTTP cache headers, CDN-friendly |
-| **Complexity** | Simpler to implement | Faster development for structured healthcare data |
-| **Security** | Clear permission model | Easier to implement role-based access control per endpoint |
-| **Tooling** | Better tooling support | Swagger/Postman integration for comprehensive documentation |
-| **Learning Curve** | Lower learning curve | Team members familiar with REST conventions |
+1. **Patient**: Access to personal data, appointments, requests
+2. **Doctor**: Manage appointments, consultations, prescriptions
+3. **NGO Admin**: Manage NGO resources, patients, missions
+4. **Donor**: Browse and contribute to sponsorships
+5. **System Admin**: Full platform access and management
 
-### 2. Why SQL Server over NoSQL?
-| Requirement | SQL Server Solution | Justification |
-|-------------|---------------------|---------------|
-| **Data Consistency** | ACID transactions | Critical for medical records and financial transactions |
-| **Complex Queries** | SQL joins and aggregations | Needed for analytics and reporting dashboards |
-| **Structured Data** | Fixed schema with relationships | Healthcare data has well-defined relationships |
-| **Security** | Row-level security, encryption | HIPAA compliance requirements |
-| **Maturity** | 30+ years of development | Proven reliability for critical systems |
+## Error Handling Strategy
 
-### 3. Why ASP.NET Core over Spring Boot or Django?
-| Criteria | ASP.NET Core Advantage | Justification |
-|----------|------------------------|---------------|
-| **Performance** | Top-tier benchmarks | Higher throughput for concurrent healthcare requests |
-| **Async Support** | Native async/await | Better handling of I/O-bound operations (database, external APIs) |
-| **Ecosystem** | Microsoft ecosystem | Better Azure integration, Enterprise support |
-| **Type Safety** | Strongly typed C# | Reduces runtime errors in healthcare logic |
-| **Learning** | Course alignment | Team familiarity with .NET stack |
-
-## Security Architecture
-
-### Multi-Layer Security Approach
-```mermaid
-graph TD
-    A[Client Request] --> B[HTTPS/TLS 1.3]
-    B --> C[API Gateway]
-    C --> D[Rate Limiting]
-    D --> E[JWT Validation]
-    E --> F[Role-Based Authorization]
-    F --> G[Input Validation]
-    G --> H[SQL Injection Prevention]
-    H --> I[Business Logic Validation]
-    I --> J[Data Encryption at Rest]
-    
-    style B fill:#c8e6c9
-    style E fill:#bbdefb
-    style F fill:#fff9c4
-    style J fill:#ffcdd2
-```
-
-### Security Implementation Details
-
-#### 1. Transport Security
+### Global Exception Middleware
 ```csharp
-// Program.cs - Configure HTTPS
-builder.WebHost.ConfigureKestrel(options =>
+app.UseExceptionHandler(exceptionHandlerApp =>
 {
-    options.ConfigureHttpsDefaults(httpsOptions =>
+    exceptionHandlerApp.Run(async context =>
     {
-        httpsOptions.SslProtocols = SslProtocols.Tls13 | SslProtocols.Tls12;
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "application/json";
+        
+        var error = new
+        {
+            StatusCode = context.Response.StatusCode,
+            Message = "An internal server error occurred.",
+            Detailed = isDevelopment ? exception.ToString() : null
+        };
+        
+        await context.Response.WriteAsJsonAsync(error);
     });
 });
-
-// Enforce HTTPS in production
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHsts();
-    app.UseHttpsRedirection();
-}
 ```
 
-#### 2. JWT Token Configuration
+### Validation Error Responses
 ```json
 {
-  "Jwt": {
-    "Key": "super-secret-key-minimum-32-characters-long",
-    "Issuer": "HealthAidAPI",
-    "Audience": "HealthAidClients",
-    "AccessTokenExpirationMinutes": 60,
-    "RefreshTokenExpirationDays": 7
+  "type": "https://tools.ietf.org/html/rfc7231#section-6.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "One or more validation errors occurred.",
+  "errors": {
+    "Email": ["The Email field is required."],
+    "Password": ["Password must be at least 8 characters long."]
   }
 }
 ```
 
-#### 3. Role-Based Authorization
-```csharp
-[Authorize(Roles = "Doctor,SystemAdmin")]
-[HttpPatch("{id}/confirm")]
-public async Task<IActionResult> ConfirmAppointment(Guid id)
-{
-    // Only doctors and admins can confirm appointments
-    var result = await _appointmentService.ConfirmAsync(id);
-    return Ok(result);
-}
+## Database Design Strategy
 
-[Authorize(Policy = "PatientOnly")]
-[HttpGet("my-appointments")]
-public async Task<IActionResult> GetMyAppointments()
-{
-    var userId = User.GetUserId();
-    var appointments = await _appointmentService.GetByPatientIdAsync(userId);
-    return Ok(appointments);
-}
+### Entity Relationships
+- **One-to-One**: User ↔ Patient, User ↔ Doctor, Appointment ↔ Consultation
+- **One-to-Many**: Doctor → Appointments, Patient → MedicineRequests
+- **Many-to-Many**: Doctors ↔ Specializations (via junction table)
+
+### Migration Management
+```bash
+# Create new migration
+dotnet ef migrations add AddEmergencyFeatures
+
+# Apply to database
+dotnet ef database update
+
+# Generate SQL script
+dotnet ef migrations script --output migrations.sql
 ```
 
-#### 4. Input Validation & Sanitization
-```csharp
-// Custom validators for healthcare data
-public class CreatePatientValidator : AbstractValidator<CreatePatientDto>
-{
-    public CreatePatientValidator()
-    {
-        RuleFor(x => x.FullName)
-            .NotEmpty().WithMessage("Full name is required")
-            .MaximumLength(100).WithMessage("Name cannot exceed 100 characters")
-            .Matches(@"^[\p{L}\s.'-]+$").WithMessage("Invalid name format");
-        
-        RuleFor(x => x.DateOfBirth)
-            .NotEmpty().WithMessage("Date of birth is required")
-            .LessThan(DateTime.Today.AddYears(-120)).WithMessage("Invalid date of birth")
-            .GreaterThan(DateTime.Today.AddYears(-18)).When(x => x.IsMinor == false)
-            .WithMessage("Patient must be at least 18 years old");
-        
-        RuleFor(x => x.BloodType)
-            .Matches(@"^(A|B|AB|O)[+-]$").WithMessage("Invalid blood type");
-        
-        RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("Email is required")
-            .EmailAddress().WithMessage("Invalid email format")
-            .MustAsync(BeUniqueEmail).WithMessage("Email already registered");
-    }
-    
-    private async Task<bool> BeUniqueEmail(string email, CancellationToken cancellationToken)
-    {
-        // Check database for existing email
-        return await _patientService.IsEmailUniqueAsync(email);
-    }
-}
-```
+## Performance Considerations
 
-## Performance Optimization
+### Caching Strategy
+- **Redis** for session storage and frequent queries
+- **Response caching** for static data (doctor specializations, blood types)
+- **Database query optimization** with proper indexing
 
-### 1. Database Optimization
+### Indexing Strategy
 ```sql
--- Indexes for frequently queried columns
-CREATE NONCLUSTERED INDEX IX_Appointments_Status 
-ON Appointments(Status) 
-INCLUDE (ScheduledTime, PatientId, DoctorId);
+-- Composite indexes for common queries
+CREATE INDEX IX_Appointments_Doctor_Status_Date 
+ON Appointments(DoctorId, Status, ScheduledTime);
 
-CREATE NONCLUSTERED INDEX IX_Patients_NGOId_Status 
-ON Patients(NGOId, IsActive) 
-INCLUDE (FullName, DateOfBirth);
-
--- Partition large tables by date
-CREATE PARTITION FUNCTION PF_AppointmentsByMonth (datetime)
-AS RANGE RIGHT FOR VALUES (
-    '2024-01-01', '2024-02-01', '2024-03-01',
-    -- ... continue for each month
-);
-
-CREATE PARTITION SCHEME PS_AppointmentsByMonth
-AS PARTITION PF_AppointmentsByMonth
-ALL TO ([PRIMARY]);
+-- Full-text search for medical data
+CREATE FULLTEXT INDEX ON Consultations(Diagnosis, Symptoms)
+KEY INDEX PK_Consultations;
 ```
 
-### 2. Caching Strategy
+## Security Measures
+
+### Data Protection
+- **HTTPS enforcement** for all endpoints
+- **SQL injection prevention** via parameterized queries
+- **XSS protection** with input sanitization
+- **CORS policy** configuration for controlled access
+
+### Audit Logging
 ```csharp
-// Redis caching for frequently accessed data
-public class CachedDoctorService : IDoctorService
+public class AuditLog
 {
-    private readonly IDoctorService _decoratedService;
-    private readonly IDistributedCache _cache;
-    
-    public async Task<IEnumerable<DoctorDto>> GetAvailableDoctorsAsync()
-    {
-        var cacheKey = "available_doctors";
-        var cachedData = await _cache.GetStringAsync(cacheKey);
-        
-        if (!string.IsNullOrEmpty(cachedData))
-        {
-            return JsonSerializer.Deserialize<IEnumerable<DoctorDto>>(cachedData);
-        }
-        
-        var doctors = await _decoratedService.GetAvailableDoctorsAsync();
-        var serializedDoctors = JsonSerializer.Serialize(doctors);
-        
-        await _cache.SetStringAsync(cacheKey, serializedDoctors, new DistributedCacheEntryOptions
-        {
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
-        });
-        
-        return doctors;
-    }
+    public Guid Id { get; set; }
+    public string TableName { get; set; }
+    public Guid RecordId { get; set; }
+    public string Operation { get; set; }
+    public string OldValues { get; set; }
+    public string NewValues { get; set; }
+    public Guid ChangedBy { get; set; }
+    public DateTime ChangedAt { get; set; }
 }
 ```
 
-### 3. Async Programming Pattern
-```csharp
-public async Task<AppointmentDto> GetAppointmentWithDetailsAsync(Guid id)
-{
-    // Parallel execution for independent operations
-    var appointmentTask = _unitOfWork.Appointments.GetByIdAsync(id);
-    var patientTask = _unitOfWork.Patients.GetByIdAsync(id);
-    var doctorTask = _unitOfWork.Doctors.GetByIdAsync(id);
-    
-    await Task.WhenAll(appointmentTask, patientTask, doctorTask);
-    
-    var appointment = await appointmentTask;
-    var patient = await patientTask;
-    var doctor = await doctorTask;
-    
-    // Combine results
-    return new AppointmentDto
-    {
-        Id = appointment.Id,
-        PatientName = patient?.FullName,
-        DoctorName = doctor?.FullName,
-        // ... map other properties
-    };
-}
-```
+## External Integrations
+
+### Current Integrations
+1. **Drug Information API**: `/api/medialinfo/drug-search`
+2. **Location Services**: GPS coordinates for emergency response
+
+### Planned Integrations
+1. **Payment Gateway**: For donation processing
+2. **SMS Gateway**: Appointment reminders and alerts
+3. **Email Service**: Notifications and verification
+4. **Video Conferencing**: Third-party SDK for consultations
 
 ## Monitoring & Logging
 
-### Structured Logging with Serilog
+### Structured Logging
 ```csharp
-// Program.cs
-builder.Host.UseSerilog((context, services, configuration) => 
+public class Program
 {
-    configuration
-        .ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithMachineName()
-        .Enrich.WithProperty("Application", "HealthAidAPI")
-        .WriteTo.Console()
-        .WriteTo.File(
-            path: "Logs/healthaid-.log",
-            rollingInterval: RollingInterval.Day,
-            retainedFileCountLimit: 30)
-        .WriteTo.Seq(serverUrl: context.Configuration["Seq:ServerUrl"])
-        .WriteTo.ApplicationInsights(
-            services.GetRequiredService<TelemetryConfiguration>(),
-            TelemetryConverter.Traces);
-});
+    public static void Main(string[] args)
+    {
+        CreateHostBuilder(args).Build().Run();
+    }
 
-// Usage in services
-_logger.LogInformation(
-    "Appointment {AppointmentId} created for patient {PatientId} by doctor {DoctorId}",
-    appointment.Id, appointment.PatientId, appointment.DoctorId);
-
-_logger.LogWarning(
-    "Failed to send notification for appointment {AppointmentId}. Error: {Error}",
-    appointmentId, ex.Message);
-
-_logger.LogError(ex,
-    "Error creating appointment. PatientId: {PatientId}, DoctorId: {DoctorId}",
-    dto.PatientId, dto.DoctorId);
+    public static IHostBuilder CreateHostBuilder(string[] args) =>
+        Host.CreateDefaultBuilder(args)
+            .ConfigureLogging(logging =>
+            {
+                logging.ClearProviders();
+                logging.AddConsole();
+                logging.AddDebug();
+                logging.AddEventLog();
+            })
+            .ConfigureWebHostDefaults(webBuilder =>
+            {
+                webBuilder.UseStartup<Startup>();
+            });
+}
 ```
 
-## Deployment Architecture
-
-```mermaid
-graph TB
-    subgraph "Azure Cloud"
-        LB[Azure Load Balancer]
-        
-        subgraph "App Service Plan"
-            API1[App Service Instance 1]
-            API2[App Service Instance 2]
-            API3[App Service Instance 3]
-        end
-        
-        DB[Azure SQL Database<br/>Geo-Replicated]
-        REDIS[Azure Redis Cache<br/>Premium Tier]
-        STORAGE[Azure Blob Storage<br/>Medical Documents]
-        INSIGHTS[Application Insights<br/>Monitoring]
-        
-        CDN[Azure CDN<br/>Static Content]
-    end
-    
-    subgraph "External Services"
-        PAY[Stripe/PayPal<br/>Payment Processing]
-        EMAIL[SendGrid<br/>Email Service]
-        SMS[Twilio<br/>SMS Gateway]
-        MAPS[Google Maps API<br/>Location Services]
-    end
-    
-    Internet --> LB
-    LB --> API1
-    LB --> API2
-    LB --> API3
-    
-    API1 --> DB
-    API2 --> DB
-    API3 --> DB
-    
-    API1 --> REDIS
-    API2 --> REDIS
-    API3 --> REDIS
-    
-    API1 --> STORAGE
-    API2 --> STORAGE
-    API3 --> STORAGE
-    
-    API1 --> INSIGHTS
-    API2 --> INSIGHTS
-    API3 --> INSIGHTS
-    
-    API1 --> PAY
-    API2 --> EMAIL
-    API3 --> SMS
-    
-    CDN --> STORAGE
-    
-    style DB fill:#e1f5fe
-    style REDIS fill:#f3e5f5
-    style INSIGHTS fill:#fff3e0
+### Health Checks
+```csharp
+services.AddHealthChecks()
+    .AddSqlServer(Configuration.GetConnectionString("DefaultConnection"))
+    .AddDbContextCheck<ApplicationDbContext>();
 ```
 
-## Scalability Considerations
+---
+# 🔧 API Reference
 
-### 1. Horizontal Scaling
-```yaml
-# Azure DevOps Pipeline for auto-scaling
-trigger:
-- main
+## API Fundamentals
 
-resources:
-- repo: self
-
-variables:
-  azureSubscription: 'HealthAid-Production'
-  appName: 'healthaid-api'
-  
-steps:
-- task: AzureWebApp@1
-  inputs:
-    azureSubscription: '$(azureSubscription)'
-    appName: '$(appName)'
-    deployToSlotOrASE: true
-    slotName: 'production'
-    
-# Auto-scaling rules
-- scale out when CPU > 70% for 5 minutes
-- scale in when CPU < 30% for 10 minutes
-- minimum instances: 2
-- maximum instances: 10
+### Base URL & Environment
+```
+Development: https://localhost:7239/api
+Production: https://api.healthaid.pro/api
 ```
 
-### 2. Database Scaling
-```sql
--- Read replicas for reporting queries
-CREATE DATABASE HealthAid_Reporting 
-AS COPY OF HealthAid_Primary;
+### Authentication
+All protected endpoints require a JWT Bearer token:
 
--- Elastic pools for cost optimization
-CREATE ELASTIC POOL HealthAidPool
-( SERVICE_OBJECTIVE = ELASTIC_POOL ( name = HealthAidPool ) );
-
-ALTER DATABASE HealthAid_Primary
-MODIFY ( SERVICE_OBJECTIVE = ELASTIC_POOL ( name = HealthAidPool ) );
+```http
+GET /api/appointments
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
 ```
 
-## Disaster Recovery
+**Token Acquisition:**
+```http
+POST /api/auth/login
+Content-Type: application/json
 
-### Backup Strategy
-```sql
--- Full backup daily at 2 AM
-BACKUP DATABASE HealthAid_Primary
-TO URL = 'https://healthaid.blob.core.windows.net/backups/full/'
-WITH COMPRESSION, STATS = 5;
-
--- Transaction log backups every 15 minutes
-BACKUP LOG HealthAid_Primary
-TO URL = 'https://healthaid.blob.core.windows.net/backups/log/'
-WITH COMPRESSION;
-
--- Point-in-time restore capability
-RESTORE DATABASE HealthAid_Primary
-FROM URL = 'https://healthaid.blob.core.windows.net/backups/full/'
-WITH STANDBY = 'https://healthaid.blob.core.windows.net/backups/standby/',
-MOVE 'HealthAid_Primary' TO '/var/opt/mssql/data/HealthAid_Primary.mdf',
-MOVE 'HealthAid_Primary_log' TO '/var/opt/mssql/data/HealthAid_Primary_log.ldf';
+{
+  "email": "user@example.com",
+  "password": "SecurePass123!"
+}
 ```
 
-This architecture provides a **robust, scalable, and secure foundation** for the HealthAid Pro platform, meeting both current requirements and future growth needs while maintaining compliance with healthcare industry standards.
+### Common HTTP Status Codes
+
+| Code | Description | Typical Usage |
+|------|-------------|---------------|
+| `200 OK` | Request succeeded | GET, PUT, PATCH operations |
+| `201 Created` | Resource created | POST operations |
+| `204 No Content` | Success, no response body | DELETE operations |
+| `400 Bad Request` | Invalid request parameters | Validation errors |
+| `401 Unauthorized` | Authentication required | Missing/invalid token |
+| `403 Forbidden` | Insufficient permissions | Role-based restrictions |
+| `404 Not Found` | Resource doesn't exist | Invalid resource IDs |
+| `500 Internal Server Error` | Server-side error | Unhandled exceptions |
+
+### Response Format
+All API responses follow a standardized structure:
+
+**Success Response:**
+```json
+{
+  "data": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "name": "Example Resource",
+    "createdAt": "2025-12-10T10:30:00Z"
+  },
+  "message": "Operation completed successfully",
+  "isSuccess": true,
+  "errors": null
+}
+```
+
+**Error Response:**
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc7231#section-6.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request contains invalid parameters",
+  "errors": {
+    "fieldName": ["Error message for this field"]
+  }
+}
+```
+
+## Core Modules Documentation
+
+### Module 1: Appointments 🗓️
+*Medical appointment scheduling and management*
+
+**Base Path:** `/api/appointments`
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| `GET` | `/` | Get paginated appointments list | ✅ |
+| `POST` | `/` | Create new appointment | ✅ |
+| `GET` | `/{id}` | Get appointment by ID | ✅ |
+| `PUT` | `/{id}` | Update entire appointment | ✅ |
+| `DELETE` | `/{id}` | Delete appointment | ✅ |
+| `PATCH` | `/{id}/reschedule` | Reschedule appointment | ✅ |
+| `PATCH` | `/{id}/cancel` | Cancel appointment | ✅ |
+| `PATCH` | `/{id}/confirm` | Confirm appointment | ✅ |
+| `PATCH` | `/{id}/complete` | Mark as completed | ✅ |
+| `GET` | `/stats` | Get appointment statistics | ✅ (Admin/NGO) |
+| `GET` | `/upcoming` | Get upcoming appointments | ✅ |
+| `GET` | `/doctor/{doctorId}` | Get doctor's appointments | ✅ |
+| `GET` | `/patient/{patientId}` | Get patient's appointments | ✅ |
+| `GET` | `/availability` | Check doctor availability | ✅ |
+
+**Permissions:**
+- **Patients**: Can create/view own appointments
+- **Doctors**: Can view/update their appointments
+- **NGO Admins**: Can view appointments for their patients
+- **System Admins**: Full access
+
+**Example Request - Create Appointment:**
+```http
+POST /api/appointments HTTP/1.1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+Content-Type: application/json
+
+{
+  "patientId": "123e4567-e89b-12d3-a456-426614174000",
+  "doctorId": "456f7890-f12c-34d5-b678-527725285111",
+  "scheduledTime": "2025-01-20T14:30:00Z",
+  "reason": "Follow-up consultation for diabetes management",
+  "consultationMode": "Video"
+}
+```
+
+**Example Response:**
+```json
+{
+  "data": {
+    "id": "789a0123-b45c-67d8-e901-f23456789012",
+    "patientId": "123e4567-e89b-12d3-a456-426614174000",
+    "doctorId": "456f7890-f12c-34d5-b678-527725285111",
+    "scheduledTime": "2025-01-20T14:30:00Z",
+    "status": "Pending",
+    "consultationMode": "Video",
+    "reason": "Follow-up consultation for diabetes management",
+    "createdAt": "2025-12-10T10:30:00Z",
+    "updatedAt": "2025-12-10T10:30:00Z"
+  },
+  "message": "Appointment created successfully",
+  "isSuccess": true
+}
+```
+
+### Module 2: Consultations 🩺
+*Virtual healthcare consultation management*
+
+**Base Path:** `/api/consultations`
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| `GET` | `/` | Get paginated consultations | ✅ |
+| `POST` | `/` | Create consultation record | ✅ |
+| `GET` | `/{id}` | Get consultation by ID | ✅ |
+| `PUT` | `/{id}` | Update consultation | ✅ |
+| `DELETE` | `/{id}` | Delete consultation | ✅ |
+| `PATCH` | `/{id}/status` | Update consultation status | ✅ |
+| `GET` | `/stats` | Get consultation statistics | ✅ (Admin/NGO) |
+| `GET` | `/modes` | Get available consultation modes | ✅ |
+| `GET` | `/exists/{id}` | Check if consultation exists | ✅ |
+
+**Consultation Status Flow:**
+```
+Scheduled → InProgress → Completed/Cancelled
+```
+
+**Consultation Modes:**
+- `Video` - Video call consultation
+- `Audio` - Audio-only consultation  
+- `Chat` - Text-based consultation
+- `InPerson` - Physical appointment (record keeping)
+
+**Example Request - Update Consultation Status:**
+```http
+PATCH /api/consultations/789a0123-b45c-67d8-e901-f23456789012/status HTTP/1.1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+Content-Type: application/json
+
+{
+  "status": "Completed",
+  "notes": "Patient responding well to treatment",
+  "recommendations": "Follow up in 2 weeks, continue medication"
+}
+```
+
+### Module 3: Doctors 👨‍⚕️
+*Healthcare provider management*
+
+**Base Path:** `/api/doctors`
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| `GET` | `/` | Get paginated doctors list | ✅ |
+| `POST` | `/` | Register new doctor | ✅ (Admin) |
+| `GET` | `/{id}` | Get doctor by ID | ✅ |
+| `PUT` | `/{id}` | Update doctor profile | ✅ |
+| `DELETE` | `/{id}` | Deactivate doctor | ✅ (Admin) |
+| `GET` | `/user/{userId}` | Get doctor by user ID | ✅ |
+| `POST` | `/{id}/toggle-availability` | Toggle availability | ✅ (Doctor/Admin) |
+| `GET` | `/specializations` | Get all specializations | ✅ |
+| `GET` | `/stats` | Get doctor statistics | ✅ (Admin) |
+| `GET` | `/available` | Get available doctors | ✅ |
+| `GET` | `/specialization/{specialization}` | Filter by specialization | ✅ |
+| `GET` | `/check-license/{licenseNumber}` | Verify license | ✅ (Admin) |
+
+**Doctor DTO Structure:**
+```json
+{
+  "id": "456f7890-f12c-34d5-b678-527725285111",
+  "userId": "789b0123-c56d-78e9-f012-345678901234",
+  "fullName": "Dr. Sarah Johnson",
+  "email": "sarah.johnson@hospital.com",
+  "specialization": "Cardiology",
+  "licenseNumber": "MED-2023-45678",
+  "yearsOfExperience": 12,
+  "qualifications": "MD, Cardiology Board Certified",
+  "consultationFee": 75.00,
+  "isAvailable": true,
+  "rating": 4.8,
+  "totalConsultations": 342,
+  "createdAt": "2025-01-15T09:00:00Z"
+}
+```
+
+### Module 4: Patients 🏥
+*Patient profile and medical data management*
+
+**Base Path:** `/api/patients`
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| `GET` | `/` | Get paginated patients list | ✅ (Admin/NGO) |
+| `POST` | `/` | Register new patient | ✅ (Admin/NGO) |
+| `GET` | `/{id}` | Get patient by ID | ✅ |
+| `PUT` | `/{id}` | Update patient profile | ✅ |
+| `DELETE` | `/{id}` | Deactivate patient | ✅ (Admin) |
+| `GET` | `/user/{userId}` | Get patient by user ID | ✅ |
+| `POST` | `/{id}/toggle-status` | Toggle patient status | ✅ (Admin/NGO) |
+| `GET` | `/blood-types` | Get blood type options | ✅ |
+| `GET` | `/stats` | Get patient statistics | ✅ (Admin/NGO) |
+| `GET` | `/ngo/{ngoId}` | Get NGO's patients | ✅ (NGO Admin) |
+| `GET` | `/blood-type/{bloodType}` | Filter by blood type | ✅ (Admin/NGO) |
+| `GET` | `/medical-summary` | Get medical summary | ✅ (Patient/Doctor) |
+| `GET` | `/exists/{id}` | Check if patient exists | ✅ |
+| `GET` | `/count` | Get total patient count | ✅ (Admin) |
+
+**Patient Medical Data:**
+```json
+{
+  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "userId": "234f5678-f90a-23e4-b567-537836285222",
+  "fullName": "Ahmed Mahmoud",
+  "dateOfBirth": "1985-06-15",
+  "gender": "Male",
+  "bloodType": "O+",
+  "allergies": ["Penicillin", "Sulfa drugs"],
+  "chronicConditions": ["Type 2 Diabetes", "Hypertension"],
+  "currentMedications": ["Metformin 500mg", "Lisinopril 10mg"],
+  "emergencyContact": {
+    "name": "Fatima Mahmoud",
+    "phone": "+970599123456",
+    "relationship": "Wife"
+  },
+  "ngoId": "345g6789-g01b-34f5-c678-647947396333",
+  "isVerified": true,
+  "createdAt": "2025-01-10T08:30:00Z"
+}
+```
+
+### Module 5: Emergency Services 🚑
+*Emergency response coordination*
+
+**Base Path:** `/api/emergency`
+
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| `GET` | `/` | Get emergency cases | ✅ (Admin/Responder) |
+| `GET` | `/{id}` | Get case by ID | ✅ (Admin/Responder) |
+| `POST` | `/alert` | Create emergency alert | ✅ |
+| `PUT` | `/{id}/assign-responder` | Assign responder | ✅ (Admin/Coordinator) |
+| `GET` | `/nearby-responders` | Find nearby responders | ✅ (Admin/Coordinator) |
+| `POST` | `/responders` | Register as responder | ✅ |
+
+**Emergency Priority Levels:**
+1. **Critical** - Life-threatening (immediate response)
+2. **High** - Urgent care needed (30 min response)
+3. **Medium** - Serious but stable (2 hour response)
+4. **Low** - Non-urgent (4+ hour response)
+
+**Example Emergency Alert:**
+```http
+POST /api/emergency/alert HTTP/1.1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+Content-Type: application/json
+
+{
+  "patientId": "123e4567-e89b-12d3-a456-426614174000",
+  "emergencyType": "CardiacArrest",
+  "priority": "Critical",
+  "location": {
+    "latitude": 31.9474,
+    "longitude": 35.2272,
+    "address": "Ramallah City Center, Building 5"
+  },
+  "symptoms": "Chest pain, shortness of breath, unconscious",
+  "additionalNotes": "Patient has history of heart disease, last ate 2 hours ago"
+}
+```
+
+**Emergency Response:**
+```json
+{
+  "data": {
+    "id": "abc12345-de67-f890-1234-567890abcdef",
+    "patientId": "123e4567-e89b-12d3-a456-426614174000",
+    "emergencyType": "CardiacArrest",
+    "priority": "Critical",
+    "status": "Assigned",
+    "location": {
+      "latitude": 31.9474,
+      "longitude": 35.2272,
+      "address": "Ramallah City Center, Building 5"
+    },
+    "assignedResponder": {
+      "id": "def67890-gh12-i345-6789-012345ijklmn",
+      "name": "EMS Team Alpha",
+      "estimatedArrival": "5 minutes",
+      "vehicleType": "Ambulance"
+    },
+    "createdAt": "2025-12-10T14:25:00Z",
+    "updatedAt": "2025-12-10T14:26:30Z"
+  },
+  "message": "Emergency alert created and responders dispatched",
+  "isSuccess": true
+}
+```
