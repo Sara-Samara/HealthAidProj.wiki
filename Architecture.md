@@ -1,9 +1,11 @@
-🏗️ System Architecture
-Overview
+# 🏗️ System Architecture
+
+## Overview
 HealthAid Pro follows a modern, layered N-Tier architecture designed for scalability, maintainability, and security. This architecture separates concerns cleanly while allowing each layer to evolve independently.
 
-High-Level Architecture
+## High-Level Architecture
 
+```mermaid
 graph TB
     subgraph "Client Layer"
         A[Web App] 
@@ -45,6 +47,4 @@ graph TB
     J --> K
     K --> L
     K --> M
-    I --> H 
-
-
+    I --> H
