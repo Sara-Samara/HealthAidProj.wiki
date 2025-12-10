@@ -52,6 +52,8 @@ graph TB
     I --> H
 
 
+---
+
 # 💻 Technology Stack & Justification
 
 ## Backend Framework
