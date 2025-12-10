@@ -73,3 +73,59 @@ We aim to create a **digital healthcare ecosystem** that connects all stakeholde
 - **Resource Allocation**: Assign volunteers, funds, and equipment efficiently
 - **Reporting Tools**: Generate impact and transparency reports
 - **Collaboration Hub**: Connect NGOs for joint initiatives
+
+## Target Audience
+
+| Role | Primary Needs | Platform Benefits |
+|------|---------------|-----------------|
+| 🇵🇸 Palestinian Patient | Access to specialists, affordable care, medicine access | Remote consultations, treatment sponsorships, medicine requests |
+| 🩺 Doctor/Therapist | Patient management, remote practice, schedule control | Appointment booking, consultation tools, prescription management |
+| 🏥 Medical NGO | Resource coordination, beneficiary management, impact tracking | Inventory management, mission planning, patient verification |
+| 💝 Donor/Sponsor | Transparent giving, impact visibility, trusted causes | Campaign browsing, secure donations, progress updates |
+| 👨‍💼 System Admin | Platform oversight, user management, analytics | Dashboard analytics, user management, system monitoring |
+
+## Project Requirements Fulfillment
+
+This project addresses all requirements from the **Advanced Software Engineering - Fall 2025** course specifications:
+
+| Course Requirement | HealthAid Pro Implementation |
+|-------------------|-----------------------------|
+| RESTful API Development | 80+ endpoints across 16 modules with proper HTTP methods |
+| Technology Justification | ASP.NET Core selected for enterprise robustness and security |
+| Database Management | SQL Server with Entity Framework Core migrations |
+| API Documentation | Full OpenAPI 3.0 specification with Swagger UI |
+| Git Version Control | Structured repository with meaningful commit history |
+| External API Integration | Drug search API and planned emergency service integrations |
+| Authentication/Authorization | JWT-based auth with 5 distinct role permissions |
+| Error Handling & Logging | Global exception handling with structured error responses |
+| Testing Requirements | Unit and integration testing suite (see Testing wiki) |
+
+## Success Metrics
+
+- **Accessibility**: Reduce average consultation wait time by 60%  
+- **Efficiency**: Increase NGO resource utilization by 40%  
+- **Transparency**: Provide 100% donation tracking to end-use  
+- **Scalability**: Support 10,000+ concurrent users during emergencies  
+- **Reliability**: Maintain 99.9% API uptime for critical services  
+
+## Future Roadmap
+
+### Phase 1 (Current) ✅
+- Core API infrastructure
+- Basic consultation and appointment system
+- Authentication and user management
+- Database design and implementation
+
+### Phase 2 (Planned)
+- Mobile application development (React Native)
+- Real-time chat integration using SignalR
+- Advanced analytics dashboard with Power BI
+- Payment gateway integration (Stripe/PayPal)
+
+### Phase 3 (Vision)
+- AI-powered symptom checker and triage system
+- IoT device integration for remote patient monitoring
+- Blockchain implementation for immutable medical records
+- Regional expansion to neighboring areas
+
+> "Healthcare should know no borders. Technology should build bridges, not walls."
