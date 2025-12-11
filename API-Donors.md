@@ -155,8 +155,7 @@ public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
 
 <div align="center">
 
-| **[🏠 Return to Home](Home)** | **[🗺️ API Reference Index](Home#🗺️-api-reference-index)** |
-| :---: | :---: |
+| **[🏠 Return to Home](Home)** | 
 
 </div>
 
