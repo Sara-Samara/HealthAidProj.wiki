@@ -34,8 +34,6 @@ graph TD
     Service -->|Log Transaction| DB
 ```
 
----
-
 ## 🔌 Endpoint Reference
 
 ### 1. ➕ Create New Donation
