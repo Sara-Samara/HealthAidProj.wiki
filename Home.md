@@ -55,7 +55,7 @@ Explore the detailed documentation for each module. Every controller in the syst
 
 | API Group | Description |
 | :--- | :--- |
-| **[🤖 AI Services](API-Ai)** | Symptom Checker (OpenAI integration) & smart medical analysis. |
+| **[🤖 AI Services](API Ai)** | Symptom Checker (OpenAI integration) & smart medical analysis. |
 | **[📊 Analytics](API-Analytics)** | System-wide dashboards, Consultation stats, User activity logs. |
 | **[💡 Recommendation](API-Recommendation)** | Intelligent Doctor-Patient matching algorithm and Health Profiles. |
 | **[💊 Pharmacy](API-Pharmacy)** | Pharmacy inventory stock tracking and medicine search engine. |
