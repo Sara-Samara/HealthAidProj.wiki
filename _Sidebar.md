@@ -1,82 +1,99 @@
-📚 HealthAid API Documentation - Navigation
-🏠 Getting Started
-[Home](https://index.md/)
+# 📚 HealthAid API Documentation - Navigation
 
-[Quick Start Guide](https://guides/quick-start.md)
+## 🏠 Getting Started
 
-[Authentication](https://endpoints/auth.md)
+* [[Home](https://index.md/)](https://index.md)
+* [[Quick Start Guide](https://guides/quick-start.md)](https://guides/quick-start.md)
+* [[Authentication](https://endpoints/auth.md)](https://endpoints/auth.md)
+* [[API Base URL](https://guides/base-url.md)](https://guides/base-url.md)
 
-[API Base URL](https://guides/base-url.md)
+---
 
-👥 User Management
-[Authentication](https://endpoints/auth.md)
+## 👥 User Management
 
-[Users](https://endpoints/users.md)
+* **Authentication**
 
-🏥 Healthcare Core
-[Appointments](https://endpoints/appointments.md)
+  * [[Login / Register](https://endpoints/auth.md)](https://endpoints/auth.md)
+* **Users**
 
-[Consultations](https://endpoints/consultations.md)
+  * [[Users Endpoints](https://endpoints/users.md)](https://endpoints/users.md)
 
-[Doctors](https://endpoints/doctors.md)
+---
 
-[Patients](https://endpoints/patients.md)
+## 🏥 Healthcare Core
 
-[Prescriptions](https://endpoints/prescriptions.md)
+* [[Appointments](https://endpoints/appointments.md)](https://endpoints/appointments.md)
+* [[Consultations](https://endpoints/consultations.md)](https://endpoints/consultations.md)
+* [[Doctors](https://endpoints/doctors.md)](https://endpoints/doctors.md)
+* [[Patients](https://endpoints/patients.md)](https://endpoints/patients.md)
+* [[Prescriptions](https://endpoints/prescriptions.md)](https://endpoints/prescriptions.md)
+* [[Medicine Requests](https://endpoints/medicinerequests.md)](https://endpoints/medicinerequests.md)
 
-[Medicine Requests](https://endpoints/medicinerequests.md)
+---
 
-🧠 Mental Health
-[Mental Support Sessions](https://endpoints/mentalsupportsessions.md)
+## 🧠 Mental Health
 
-[Health Guides](https://endpoints/healthguides.md)
+* [[Mental Support Sessions](https://endpoints/mentalsupportsessions.md)](https://endpoints/mentalsupportsessions.md)
+* [[Health Guides](https://endpoints/healthguides.md)](https://endpoints/healthguides.md)
 
-🚨 Emergency & Response
-[Emergency Services](https://endpoints/emergency.md)
+---
 
-[Public Alerts](https://endpoints/publicalerts.md)
+## 🚨 Emergency & Response
 
-🏛️ NGO & Community
-[NGOs](https://endpoints/ngos.md)
+* [[Emergency Services](https://endpoints/emergency.md)](https://endpoints/emergency.md)
+* [[Public Alerts](https://endpoints/publicalerts.md)](https://endpoints/publicalerts.md)
 
-[NGO Missions](https://endpoints/ngomissions.md)
+---
 
-[Sponsorships](https://endpoints/sponsorships.md)
+## 🏛️ NGO & Community
 
-🏗️ Resources & Equipment
-[Medical Facilities](https://endpoints/medicalfacility.md)
+* [[NGOs](https://endpoints/ngos.md)](https://endpoints/ngos.md)
+* [[NGO Missions](https://endpoints/ngomissions.md)](https://endpoints/ngomissions.md)
+* [[Sponsorships](https://endpoints/sponsorships.md)](https://endpoints/sponsorships.md)
 
-[Equipment Management](https://endpoints/equipment.md)
+---
 
-[Services](https://endpoints/services.md)
+## 🏗️ Resources & Equipment
 
-💬 Communication
-[Messages](https://endpoints/messages.md)
+* [[Medical Facilities](https://endpoints/medicalfacility.md)](https://endpoints/medicalfacility.md)
+* [[Equipment Management](https://endpoints/equipment.md)](https://endpoints/equipment.md)
+* [[Services](https://endpoints/services.md)](https://endpoints/services.md)
 
-[Notifications](https://endpoints/notifications.md)
+---
 
-[Ratings & Reviews](https://endpoints/ratings.md)
+## 💬 Communication
 
-📍 Location Services
-[Location](https://endpoints/location.md)
+* [[Messages](https://endpoints/messages.md)](https://endpoints/messages.md)
+* [[Notifications](https://endpoints/notifications.md)](https://endpoints/notifications.md)
+* [[Ratings & Reviews](https://endpoints/ratings.md)](https://endpoints/ratings.md)
 
-🤖 Smart Features
-[Recommendations](https://endpoints/recommendation.md)
+---
 
-[Drug Search](https://endpoints/medialinfo.md)
+## 📍 [Location](https://endpoints/location.md) Services
 
-📊 Analytics & Admin
-[Analytics](https://endpoints/analytics.md)
+* [Location](https://endpoints/location.md)
 
-[Transactions](https://endpoints/transactions.md)
+---
 
-[Sync](https://endpoints/sync.md)
+## 🤖 Smart Features
 
-🔧 Technical Reference
-[API Schemas](https://schemas/index.md)
+* [[Recommendations](https://endpoints/recommendation.md)](https://endpoints/recommendation.md)
+* [[Drug Search](https://endpoints/medialinfo.md)](https://endpoints/medialinfo.md)
 
-[Error Codes](https://guides/errors.md)
+---
 
-[Rate Limiting](https://guides/rate-limiting.md)
+## 📊 [Analytics](https://endpoints/analytics.md) & Admin
 
-[Changelog](https://changelog.md/)
+* [Analytics](https://endpoints/analytics.md)
+* [[Transactions](https://endpoints/transactions.md)](https://endpoints/transactions.md)
+* [[Sync](https://endpoints/sync.md)](https://endpoints/sync.md)
+
+---
+
+## 🔧 Technical Reference
+
+* [[API Schemas](https://schemas/index.md)](https://schemas/index.md)
+* [[Error Codes](https://guides/errors.md)](https://guides/errors.md)
+* [[Rate Limiting](https://guides/rate-limiting.md)](https://guides/rate-limiting.md)
+* [[Changelog](https://changelog.md/)](https://changelog.md/)
+
