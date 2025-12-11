@@ -1,99 +1,101 @@
-# 📚 HealthAid API Documentation - Navigation
+# 📚 HealthAid API Documentation - Navigation Sidebar
 
-## 🏠 Getting Started
-
-* [[Home](https://index.md/)](https://index.md)
-* [[Quick Start Guide](https://guides/quick-start.md)](https://guides/quick-start.md)
-* [[Authentication](https://endpoints/auth.md)](https://endpoints/auth.md)
-* [[API Base URL](https://guides/base-url.md)](https://guides/base-url.md)
-
----
+* [🏠 Home](/index.md)
+* [🚀 Quick Start](/guides/quick-start.md)
+* [🔐 Authentication](/guides/authentication.md)
 
 ## 👥 User Management
-
-* **Authentication**
-
-  * [[Login / Register](https://endpoints/auth.md)](https://endpoints/auth.md)
-* **Users**
-
-  * [[Users Endpoints](https://endpoints/users.md)](https://endpoints/users.md)
-
----
+* [🔐 Auth API](/endpoints/auth.md)
+* [👤 Users API](/endpoints/users.md)
 
 ## 🏥 Healthcare Core
-
-* [[Appointments](https://endpoints/appointments.md)](https://endpoints/appointments.md)
-* [[Consultations](https://endpoints/consultations.md)](https://endpoints/consultations.md)
-* [[Doctors](https://endpoints/doctors.md)](https://endpoints/doctors.md)
-* [[Patients](https://endpoints/patients.md)](https://endpoints/patients.md)
-* [[Prescriptions](https://endpoints/prescriptions.md)](https://endpoints/prescriptions.md)
-* [[Medicine Requests](https://endpoints/medicinerequests.md)](https://endpoints/medicinerequests.md)
-
----
+* [📅 Appointments](/endpoints/appointments.md)
+* [🩺 Consultations](/endpoints/consultations.md)
+* [👨‍⚕️ Doctors](/endpoints/doctors.md)
+* [👤 Patients](/endpoints/patients.md)
+* [💊 Medicine Requests](/endpoints/medicinerequests.md)
+* [📝 Prescriptions](/endpoints/prescriptions.md)
 
 ## 🧠 Mental Health
-
-* [[Mental Support Sessions](https://endpoints/mentalsupportsessions.md)](https://endpoints/mentalsupportsessions.md)
-* [[Health Guides](https://endpoints/healthguides.md)](https://endpoints/healthguides.md)
-
----
+* [🧠 Mental Support Sessions](/endpoints/mentalsupportsessions.md)
+* [📖 Health Guides](/endpoints/healthguides.md)
 
 ## 🚨 Emergency & Response
-
-* [[Emergency Services](https://endpoints/emergency.md)](https://endpoints/emergency.md)
-* [[Public Alerts](https://endpoints/publicalerts.md)](https://endpoints/publicalerts.md)
-
----
+* [🚨 Emergency Services](/endpoints/emergency.md)
+* [📢 Public Alerts](/endpoints/publicalerts.md)
 
 ## 🏛️ NGO & Community
-
-* [[NGOs](https://endpoints/ngos.md)](https://endpoints/ngos.md)
-* [[NGO Missions](https://endpoints/ngomissions.md)](https://endpoints/ngomissions.md)
-* [[Sponsorships](https://endpoints/sponsorships.md)](https://endpoints/sponsorships.md)
-
----
+* [🏛️ NGOs](/endpoints/ngos.md)
+* [🌍 NGO Missions](/endpoints/ngomissions.md)
+* [🤝 Sponsorships](/endpoints/sponsorships.md)
 
 ## 🏗️ Resources & Equipment
-
-* [[Medical Facilities](https://endpoints/medicalfacility.md)](https://endpoints/medicalfacility.md)
-* [[Equipment Management](https://endpoints/equipment.md)](https://endpoints/equipment.md)
-* [[Services](https://endpoints/services.md)](https://endpoints/services.md)
-
----
+* [🏢 Medical Facilities](/endpoints/medicalfacility.md)
+* [🏥 Equipment Management](/endpoints/equipment.md)
+* [🛠️ Services](/endpoints/services.md)
 
 ## 💬 Communication
+* [💬 Messages](/endpoints/messages.md)
+* [🔔 Notifications](/endpoints/notifications.md)
+* [⭐ Ratings & Reviews](/endpoints/ratings.md)
 
-* [[Messages](https://endpoints/messages.md)](https://endpoints/messages.md)
-* [[Notifications](https://endpoints/notifications.md)](https://endpoints/notifications.md)
-* [[Ratings & Reviews](https://endpoints/ratings.md)](https://endpoints/ratings.md)
-
----
-
-## 📍 [Location](https://endpoints/location.md) Services
-
-* [Location](https://endpoints/location.md)
-
----
+## 📍 Location Services
+* [📍 Location API](/endpoints/location.md)
 
 ## 🤖 Smart Features
+* [🤖 Recommendations](/endpoints/recommendation.md)
+* [💡 Drug Search (MediaLInfo)](/endpoints/medialinfo.md)
 
-* [[Recommendations](https://endpoints/recommendation.md)](https://endpoints/recommendation.md)
-* [[Drug Search](https://endpoints/medialinfo.md)](https://endpoints/medialinfo.md)
-
----
-
-## 📊 [Analytics](https://endpoints/analytics.md) & Admin
-
-* [Analytics](https://endpoints/analytics.md)
-* [[Transactions](https://endpoints/transactions.md)](https://endpoints/transactions.md)
-* [[Sync](https://endpoints/sync.md)](https://endpoints/sync.md)
-
----
+## 📊 Analytics & Admin
+* [📊 Analytics](/endpoints/analytics.md)
+* [💳 Transactions](/endpoints/transactions.md)
+* [🔄 Sync](/endpoints/sync.md)
 
 ## 🔧 Technical Reference
+* [📋 API Schemas](/schemas/index.md)
+* [❌ Error Codes](/guides/errors.md)
+* [⚡ Rate Limiting](/guides/rate-limiting.md)
+* [🔄 Changelog](/changelog.md)
+* [📞 Contact Support](/guides/support.md)
 
-* [[API Schemas](https://schemas/index.md)](https://schemas/index.md)
-* [[Error Codes](https://guides/errors.md)](https://guides/errors.md)
-* [[Rate Limiting](https://guides/rate-limiting.md)](https://guides/rate-limiting.md)
-* [[Changelog](https://changelog.md/)](https://changelog.md/)
+---
 
+## 🔗 Quick Links
+* [📄 OpenAPI Spec](/swagger/v1/swagger.json)
+* [🔄 GitHub Repository](https://github.com/HealthAid-Palestine/api)
+* [🐛 Report Issue](https://github.com/HealthAid-Palestine/api/issues)
+* [💬 API Status](https://status.healthaid.ps)
+
+## 📌 Team Documentation
+* **Sarah** - Core Healthcare (9 modules)
+* **Shahd** - Emergency & NGO (8 modules)  
+* **Ayah** - Communication (8 modules)
+* **Sheereen** - Analytics (7 modules)
+
+---
+
+## 🎯 Navigation Tips
+- Use **Ctrl+F** to search within page
+- Click on **icons** for quick category access
+- **Bold items** indicate most-used endpoints
+- Check **Error Codes** for troubleshooting
+- Visit **Quick Start** for beginners
+
+---
+
+*Last Updated: {{current_date}}*  
+*API Version: v1.0*  
+*Documentation Version: 1.0.0*
+
+---
+
+**📱 Mobile-Friendly Navigation:**
+- Tap to expand categories
+- Swipe for quick access
+- Pinch to zoom on code samples
+
+**🔍 Search Features:**
+- Endpoint names
+- HTTP methods
+- Status codes
+- Parameter names
