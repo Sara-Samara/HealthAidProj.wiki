@@ -1,5 +1,3 @@
-# Health Guides Module
-
 # Overview
 
 
