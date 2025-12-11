@@ -1,88 +1,69 @@
-# 🏥 HealthAid: Digital Healthcare Platform Documentation
-
-![Version](https://img.shields.io/badge/Version-1.0.0-blue?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Production%20Ready-success?style=for-the-badge)
-![Platform](https://img.shields.io/badge/Tech-.NET%208%20Web%20API-purple?style=for-the-badge)
-![Secure](https://img.shields.io/badge/Security-JWT%20%26%20RBAC-red?style=for-the-badge)
-
----
-
-## 🌟 Overview
-**HealthAid** is an advanced, enterprise-grade backend system designed to provide a digital lifeline for the healthcare sector in Palestine. Amidst infrastructure challenges and limited accessibility, HealthAid bridges the gap between **Patients**, **Medical Professionals**, **Humanitarian NGOs**, and **Donors**.
-
-This documentation serves as the comprehensive guide for developers, integrators, and stakeholders to understand the system's architecture, capabilities, and API usage.
-
-> **Project Context:** Advanced Software Engineering Capstone Project | **Dr. Amjad AbuHassan**
-
----
-
 ## 🗺️ API Reference Index
 
-Explore the detailed documentation for each module by clicking the links below. Each section represents a specific domain within the HealthAid ecosystem.
+Explore the detailed documentation for each module. Every controller in the system is categorized below for easy navigation.
 
 ### 🔐 Identity & Security Module
 *Core authentication and user profile management.*
+
 | API Group | Description |
 | :--- | :--- |
-| **[🔐 Authentication](API-Authentication)** | Login, Register, Refresh Tokens, Password Management. |
-| **[👤 User Management](API-Users)** | Admin controls, User listing, Account activation/deactivation. |
-| **[🩺 Doctor Profiles](API-Doctors)** | Professional details, Licensing, Bio, Availability toggles. |
-| **[🤒 Patient Profiles](API-Patients)** | Medical history, Blood types, Insurance details. |
-| **[🏢 Donors](API-Donors)** | Donor profiles and contribution tracking. |
+| **[🔐 Auth](API-Auth)** | Login, Register, Refresh Tokens, Password Reset, Email Verification. |
+| **[👤 Users](API-Users)** | Admin controls, User listing, Dashboard stats, Account management. |
+| **[🩺 Doctors](API-Doctors)** | Professional profiles, Bio, License verification, Availability status. |
+| **[🤒 Patients](API-Patients)** | Medical history, Blood types, Insurance details, Patient stats. |
+| **[🏢 Donors](API-Donors)** | Donor profiles, Organization details, Top contributors list. |
 
 ### 🏥 Clinical Operations Module
 *The heart of the medical process, connecting doctors with patients.*
+
 | API Group | Description |
 | :--- | :--- |
-| **[📅 Appointments](API-Appointments)** | Booking, Rescheduling, Confirming, and Canceling visits. |
-| **[📝 Consultations](API-Consultations)** | Medical session records, Diagnosis notes, Duration tracking. |
-| **[💊 Prescriptions](API-Prescriptions)** | Issuing digital prescriptions and tracking refills. |
-| **[🧪 Medicine Requests](API-MedicineRequests)** | Patient requests for specific unavailable medications. |
-| **[🧠 Mental Support](API-MentalSupport)** | Specialized sessions for trauma and psychological support. |
-| **[🏨 Medical Facilities](API-MedicalFacilities)** | Hospitals/Clinics management, Reviews, and Geo-search. |
+| **[📅 Appointments](API-Appointments)** | Booking, Rescheduling, Confirming, Canceling, and Status tracking. |
+| **[📝 Consultations](API-Consultations)** | Medical session records, Diagnosis notes, Modes (Online/In-person). |
+| **[💊 Prescriptions](API-Prescriptions)** | Issuing digital prescriptions, Refill requests, Dosage instructions. |
+| **[🧪 Medicine Requests](API-MedicineRequests)** | Patient requests for specific unavailable medications and fulfillment. |
+| **[🧠 Mental Support](API-MentalSupportSessions)** | Specialized sessions for trauma counseling and psychological support. |
+| **[🏨 Medical Facility](API-MedicalFacility)** | Hospitals/Clinics management, Reviews, Nearby search, Operating hours. |
+| **[ℹ️ Medical Info](API-MedicalInfo)** | Drug information search and external medical data lookup. |
 
 ### 🚨 Emergency & IoT Module
 *Real-time response systems for critical situations.*
+
 | API Group | Description |
 | :--- | :--- |
-| **[🆘 Emergency System](API-Emergency)** | Triggering SOS, Dispatching Responders, Case logging. |
-| **[📍 Location Services](API-Location)** | GPS Tracking, Service Areas, Distance calculations. |
-| **[📢 Public Alerts](API-PublicAlerts)** | Broadcasting health warnings to specific regions. |
-| **[⌚ IoT Vitals](API-Vitals)** | Syncing data from wearable devices (Heart rate, Oxygen). |
-| **[🩸 Blood Bank](API-BloodBank)** | Urgent blood requests and donor matching. |
+| **[🆘 Emergency](API-Emergency)** | Triggering SOS, Dispatching Responders, Case logging, Real-time alerts. |
+| **[📍 Location](API-Location)** | GPS Tracking, Service Areas, Distance calculations, Emergency services search. |
+| **[📢 Public Alerts](API-PublicAlerts)** | Broadcasting health warnings, Disease outbreaks, and Security alerts. |
+| **[🩸 Blood Bank](API-BloodBank)** | Urgent blood requests, Donor matching, and Active needs feed. |
+| **[⌚ Vitals](API-Vitals)** | IoT integration for syncing wearable device data (Heart rate, Oxygen). |
 
 ### 🤝 Humanitarian Aid & Logistics
 *Managing funds, resources, and field missions.*
+
 | API Group | Description |
 | :--- | :--- |
-| **[🎗️ Sponsorships](API-Sponsorships)** | Medical cases requiring financial adoption. |
-| **[💸 Donations](API-Donations)** | Processing contributions and linking them to cases. |
-| **[💳 Payment Gateway](API-Payments)** | Stripe integration for real-time payments. |
-| **[🧾 Transactions](API-Transactions)** | Financial audit trails and history. |
-| **[📦 Equipment](API-Equipment)** | Medical device inventory and loaning status. |
-| **[🕊️ NGOs](API-NGOs)** | NGO profiles and verification status. |
-| **[🚚 NGO Missions](API-NGOMissions)** | Field missions, volunteering, and aid distribution. |
+| **[🎗️ Sponsorships](API-Sponsorships)** | Medical cases requiring financial adoption and funding progress. |
+| **[💸 Donations](API-Donations)** | Processing contributions, linking them to cases, and anonymous giving. |
+| **[💳 Payment](API-Payment)** | Stripe integration for real-time checkout and payment success handling. |
+| **[🧾 Transactions](API-Transactions)** | Financial audit trails, Revenue stats, and Transaction history. |
+| **[📦 Equipment](API-Equipment)** | Medical device inventory, Loan status, Maintenance tracking. |
+| **[🕊️ NGOs](API-NGOs)** | NGO profiles, Verification status, and Area of work. |
+| **[🚚 NGO Missions](API-NgoMissions)** | Field missions planning, Volunteering, and Aid distribution. |
 
 ### 🧠 Intelligence & Core Utilities
 *Advanced features powering the platform.*
+
 | API Group | Description |
 | :--- | :--- |
-| **[🤖 AI Services](API-AI-Services)** | Symptom Checker (OpenAI integration) & smart analysis. |
-| **[📊 Analytics](API-Analytics)** | System-wide dashboards, User activity logs. |
-| **[💡 Recommendations](API-Recommendations)** | Doctor-Patient matching algorithm. |
-| **[💊 Pharmacy Inventory](API-Pharmacy)** | Stock tracking and medicine search. |
-| **[💬 Communication](API-Communication)** | Secure Chat (Messages) and System Notifications. |
-| **[📂 File Management](API-Files)** | Uploading Medical Reports, X-Rays, and Images. |
-| **[⭐ Ratings](API-Ratings)** | Feedback system for doctors and services. |
-| **[🔄 Offline Sync](API-Synchronization)** | Handling data synchronization for low-connectivity areas. |
-| **[🔧 General Services](API-GeneralServices)** | Miscellaneous platform services lookup. |
-
----
-
-## 🚀 Getting Started for Developers
-
-### Base URL
-All API endpoints are prefixed with `/api`.
-```http
-Development: https://localhost:7068/api
-Production:  https://api.healthaid.ps/api (Example)
+| **[🤖 AI Services](API-Ai)** | Symptom Checker (OpenAI integration) & smart medical analysis. |
+| **[📊 Analytics](API-Analytics)** | System-wide dashboards, Consultation stats, User activity logs. |
+| **[💡 Recommendation](API-Recommendation)** | Intelligent Doctor-Patient matching algorithm and Health Profiles. |
+| **[💊 Pharmacy](API-Pharmacy)** | Pharmacy inventory stock tracking and medicine search engine. |
+| **[📚 Health Guides](API-HealthGuides)** | Educational content, Articles, Categories, and Multi-language support. |
+| **[💬 Messages](API-Messages)** | Secure Chat, Private messaging between Doctor/Patient. |
+| **[🔔 Notifications](API-Notifications)** | System alerts, Push notifications, and Read status. |
+| **[⭐ Ratings](API-Ratings)** | Feedback system for doctors, facilities, and services. |
+| **[📂 Files](API-Files)** | Uploading Medical Reports, X-Rays, and Profile Images. |
+| **[🔧 Services](API-Services)** | General platform services lookup and categorization. |
+| **[🔄 Sync](API-Sync)** | Handling data synchronization for offline-first capabilities. |
+| **[🧪 Test](API-Test)** | Health check endpoints to verify API availability. |
