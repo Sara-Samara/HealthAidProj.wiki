@@ -1,110 +1,148 @@
 1. Overview
 
-The Messaging feature provides a secure, user-to-user communication system.
-Users can send, receive, read, update, and delete messages. All operations are protected using JWT authentication, ensuring that each action is performed only by authorized users.
-*************************************************
-2. Roles & Permissions
-Regular User
+The Message API provides a classic internal messaging system that allows users to send, receive, read, update, and delete messages within the application.
+All endpoints are fully protected by JWT Authentication, ensuring secure communication and strict permission handling.
+*************************************************************
+2. Authentication & Permission Model
+Regular User Can:
 
-Send a message to another user
+Send messages to other users
 
 View messages they sent or received
 
-View a chat between themselves and another user
+Open a chat between themselves and another user
 
 Mark received messages as read
 
-Edit messages they sent
+Update messages they sent
 
 Delete messages they sent or received
 
-Admin
+Admin Can:
 
-All user permissions
+Perform all actions available to regular users
 
 Delete all messages in the system
 
-Delete all messages belonging to a specific user
+Delete messages for any specific user
 
-Unauthorized admin-only access returns:
+Unauthorized Access Responses
+
+If a non-admin attempts to use admin-only endpoints, the response is:
 
 You are not authorized. Admin only.
-*********************************************
-3. Message Structure
+************************************************************************
+3. Message Object Structure
+Field	Description
+MessageId	Unique ID of the message
+SenderId	ID of the sender (extracted from JWT)
+ReceiverId	ID of the receiver
+Content	Message content
+SentAt	Timestamp of when the message was sent
+IsRead	Indicates whether the message was read
+
+Important:
+SenderId is never sent by the client.
+The backend extracts the SenderId directly from the JWT token to prevent manipulation.
+***************************************************************************************
+4. Endpoints
+4.1 GET /api/messages
+
+Returns messages visible to the authenticated user.
+
+Regular user → only their own messages
+
+Admin → all messages in the system
+
+4.2 GET /api/messages/{id}
+
+Returns a single message.
+Access allowed only if the user is Sender, Receiver, or Admin.
+
+4.3 POST /api/messages
+
+Creates a new message.
+
+Request Body:
 {
-  "messageId": 1,
   "content": "Hello!",
-  "sentAt": "2025-01-12T10:00:00Z",
-  "editedAt": null,
-  "isRead": false,
-  "senderId": 10,
-  "receiverId": 7,
-  "senderName": "Tala Dowiekat",
-  "receiverName": "Osama Dwiekat"
+  "receiverId": 7
 }
 
+Rules:
 
-⚠️ Note:
-SenderId is not provided by the client.
-It is always extracted from the JWT token to prevent tampering.
+SenderId is ignored and replaced with CurrentUserId from the token.
 
-4. Key Endpoints
-POST /api/messages
+If the user is not logged in:
 
-Send a new message.
-SenderId is automatically taken from the JWT.
+You must be logged in to send messages.
 
-GET /api/messages
+4.4 GET /api/messages/chat
 
-Retrieve messages:
+Retrieves the full conversation between the authenticated user and another user.
 
-Users see only their own messages
+Access allowed only if:
 
-Admin sees all messages
+the user is one of the two participants, or
 
-GET /api/messages/{id}
+the user is admin
 
-Get a single message.
-Allowed only if the user is the sender, receiver, or admin.
+4.5 PATCH /api/messages/mark-read
 
-GET /api/messages/chat
+Marks all messages between two users as read.
 
-Returns the conversation between two users.
-Normal users can access chats involving themselves only.
+Only the receiver of the messages is allowed to perform this action.
 
-PATCH /api/messages/mark-read
+4.6 PUT /api/messages/{id}
 
-Mark messages as read.
-Only the receiver of the messages can perform this action.
+Updates a message’s content.
+Only the sender or admin is authorized.
 
-PUT /api/messages/{id}
+4.7 DELETE /api/messages/{id}
 
-Edit a message.
-Only the original sender or admin can update a message.
+Deletes a single message.
+Allowed only if the current user is:
 
-DELETE /api/messages/{id}
+the sender
 
-Delete a specific message.
-Allowed for sender, receiver, or admin.
+the receiver
 
-DELETE /api/messages (Admin Only)
+or admin
 
-Delete all messages in the system.
+4.8 DELETE /api/messages — Admin Only
 
-DELETE /api/messages/user/{userId} (Admin Only)
+Deletes all messages in the system.
 
-Delete all messages for a specific user.
-**********************************************************
-5. Security Model
+Unauthorized users receive:
 
-JWT authentication required for all messaging operations
+You are not authorized. Admin only.
 
-CurrentUserId is always extracted from the token
+4.9 DELETE /api/messages/user/{userId} — Admin Only
 
-Role-based authorization protects admin functions
+Deletes all messages belonging to a specific user.
+*******************************************************************
+5. Security Highlights
 
-Ownership checks ensure users can only access their own messages
+JWT-based identity extraction ensures message ownership integrity.
+
+SenderId cannot be faked since it never comes from the client side.
+
+Role-based authorization separates normal users and admin abilities.
+
+Strict access validation ensures users only see and manage their own messages.
 ***********************************************************************
 6. Summary
 
-The Messaging API provides a secure and well-structured communication system, relying on JWT identity and role-based permissions. It prevents any user from impersonating others by automatically using the user ID stored in the token, ensuring message privacy and system integrity.
+The Messaging API is designed to be:
+
+Secure
+
+Stable
+
+Easy to integrate
+
+Fully permission-aware
+
+Suitable for traditional chat systems (1-to-1 messaging)
+
+It ensures that users can only interact with messages they own, while administrators retain full control over system-wide data.
