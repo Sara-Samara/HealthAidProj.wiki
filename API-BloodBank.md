@@ -1,12 +1,3 @@
-هذا توثيق احترافي وشامل لصفحة **Blood Bank Module** في الـ Wiki.
-
-لقد ركزت في هذا التوثيق على الجانب الإنساني والتقني، موضحاً أن هذه الميزة ليست مجرد "تخزين بيانات" بل هي **نظام استجابة للأزمات (Crisis Response System)**، وهو ما سيعجب الدكتور جداً لأنه يلامس الواقع الفلسطيني.
-
-انسخي الكود التالي وأنشئي صفحة جديدة في الـ Wiki بعنوان: **`API-BloodBank`**
-
-***
-
-```markdown
 # 🩸 Blood Bank & Life-Saving Alerts
 
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
