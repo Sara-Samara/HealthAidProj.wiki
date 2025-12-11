@@ -26,7 +26,7 @@ Explore the detailed documentation for each module. Every controller in the syst
 | **[ Medical Facility](API-MedicalFacility)** | Hospitals/Clinics management, Reviews, Nearby search, Operating hours. |
 | **[ Medical Info](API-MedicalInfo)** | Drug information search and external medical data lookup. |
 
-### 🚨 Emergency & IoT Module
+###  Emergency & IoT Module
 *Real-time response systems for critical situations.*
 
 | API Group | Description |
