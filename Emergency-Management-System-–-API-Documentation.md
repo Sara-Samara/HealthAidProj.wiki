@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><h1 data-start="88" data-end="143">Emergency Management System – Wiki (Short &amp; Complete)</h1>
+<!--StartFragment--><h1 data-start="88" data-end="143"> Emergency Management System </h1>
 <h2 data-start="145" data-end="158">Overview</h2>
 <p data-start="159" data-end="238">The Emergency Management System is part of <strong data-start="202" data-end="218">HealthAidAPI</strong>, responsible for:</p>
 <ul data-start="239" data-end="409">
