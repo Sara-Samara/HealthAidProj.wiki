@@ -1,418 +1,580 @@
-# HealthAidAPI - Appointments Module Documentation
+# 📚 **Appointments API Documentation**
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Entity Model](#entity-model)
-3. [API Endpoints](#api-endpoints)
-4. [Business Logic](#business-logic)
-5. [Authentication & Authorization](#authentication--authorization)
-6. [Error Handling](#error-handling)
-7. [Data Transfer Objects](#data-transfer-objects)
-8. [Usage Examples](#usage-examples)
-9. [Testing Guide](#testing-guide)
+## 📌 **Overview**
+The Appointments API provides comprehensive management of medical appointments within the HealthAid system. This API allows scheduling, rescheduling, confirming, canceling, and tracking appointments between doctors and patients.
 
 ---
 
-## Overview
+## 🔗 **Base URL**
+```
+https://api.healthaid.com/api/Appointments
+```
 
-### Purpose
-Appointment management system for hospitals or medical centers, enabling scheduling and management of patient appointments with doctors.
+---
 
-### Key Features
-- Complete appointment lifecycle management (CRUD operations)
-- Doctor availability validation
-- Automated notification system
-- Detailed statistics and reporting
-- Advanced filtering and sorting
-- Multi-doctor and patient support
+## 🔐 **Authentication**
+All endpoints require **JWT Bearer Token** authentication.
+```http
+Authorization: Bearer {your_jwt_token}
+```
 
-### Technologies Used
-- ASP.NET Core Web API
-- Entity Framework Core
-- AutoMapper
-- Authentication and Authorization
-- RESTful architecture
+---
 
-## Entity Model
+## 📊 **Models**
 
-### Appointment Model
-
+### **Appointment Model** (`Models/Appointment.cs`)
 ```csharp
 public class Appointment
 {
-    public int AppointmentId { get; set; }                      // Unique identifier
-    public DateTime AppointmentDate { get; set; }               // Appointment date and time
-    public string Status { get; set; } = "Pending";            // Appointment status
-    public string? Note { get; set; }                          // Additional notes
-    public int DoctorId { get; set; }                          // Doctor reference
-    public int PatientId { get; set; }                         // Patient reference
-    
-    // Navigation properties
+    public int AppointmentId { get; set; }
+    public DateTime AppointmentDate { get; set; }
+    public string Status { get; set; } = "Pending";
+    public string? Note { get; set; }
+    public int DoctorId { get; set; }
+    public int PatientId { get; set; }
     public virtual Doctor? Doctor { get; set; }
     public virtual Patient? Patient { get; set; }
     public virtual ICollection<Consultation> Consultations { get; set; }
 }
 ```
 
-### Appointment Statuses
-| Status | Description |
-|--------|-------------|
-| `Pending` | Awaiting confirmation (default) |
-| `Scheduled` | Successfully scheduled |
-| `Confirmed` | Confirmed by patient/doctor |
-| `Canceled` | Cancelled |
-| `Completed` | Successfully completed |
-| `Rescheduled` | Date/time changed |
+**Status Values:**
+- `Scheduled` - Appointment is scheduled but not confirmed
+- `Confirmed` - Appointment has been confirmed
+- `Canceled` - Appointment has been canceled
+- `Completed` - Appointment has been completed
+- `Pending` - Initial status when created
+- `Rescheduled` - Appointment has been rescheduled
 
 ---
 
-## API Endpoints
+## 📋 **API Endpoints**
 
-### 1. Get All Appointments
+### **1. 📥 Get All Appointments** `GET /api/Appointments`
 
-**GET** `/api/appointments`
+Retrieves a paginated list of appointments with filtering and sorting capabilities.
 
-**Description**: Retrieve list of appointments with filtering, sorting, and pagination
+#### **Request Parameters (Query String):**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `DoctorId` | int | No | Filter by doctor ID |
+| `PatientId` | int | No | Filter by patient ID |
+| `Status` | string | No | Filter by status |
+| `StartDate` | DateTime | No | Filter by start date |
+| `EndDate` | DateTime | No | Filter by end date |
+| `Search` | string | No | Search in notes and names |
+| `Page` | int | No | Page number (default: 1) |
+| `PageSize` | int | No | Items per page (default: 20) |
+| `SortBy` | string | No | Sort field: `date`, `doctor`, `patient`, `status` |
+| `SortDesc` | bool | No | Sort descending (default: false) |
 
-**Parameters**:
-```http
-GET /api/appointments?
-    doctorId=1&
-    patientId=5&
-    status=Confirmed&
-    startDate=2024-01-01&
-    endDate=2024-12-31&
-    search=John&
-    page=1&
-    pageSize=20&
-    sortBy=date&
-    sortDesc=false
-```
-
-**Successful Response**:
+#### **Response:**
 ```json
 {
-    "success": true,
-    "message": "Appointments retrieved successfully",
-    "data": {
-        "items": [
-            {
-                "appointmentId": 1,
-                "appointmentDate": "2024-01-15T10:00:00",
-                "status": "Confirmed",
-                "note": "Regular checkup",
-                "doctorId": 1,
-                "patientId": 5,
-                "doctorName": "Dr. Ahmed Ali",
-                "patientName": "John Doe",
-                "doctorSpecialization": "Cardiology",
-                "createdAt": "2024-01-15T10:00:00"
-            }
-        ],
-        "totalCount": 1,
-        "page": 1,
-        "pageSize": 20,
-        "totalPages": 1
-    }
-}
-```
-
-### 2. Get Specific Appointment
-
-**GET** `/api/appointments/{id}`
-
-**Description**: Retrieve details of a specific appointment
-
-**Successful Response**:
-```json
-{
-    "success": true,
-    "message": "Appointment retrieved successfully",
-    "data": {
+  "success": true,
+  "message": "Appointments retrieved successfully",
+  "data": {
+    "items": [
+      {
         "appointmentId": 1,
-        "appointmentDate": "2024-01-15T10:00:00",
+        "appointmentDate": "2024-01-15T10:30:00",
         "status": "Confirmed",
-        "note": "Regular checkup",
-        "doctorId": 1,
-        "patientId": 5,
-        "doctorName": "Dr. Ahmed Ali",
+        "note": "Routine checkup",
+        "doctorId": 5,
+        "patientId": 12,
+        "doctorName": "Dr. Sarah Johnson",
         "patientName": "John Doe",
         "doctorSpecialization": "Cardiology",
-        "createdAt": "2024-01-15T10:00:00"
-    }
+        "createdAt": "2024-01-10T14:20:00"
+      }
+    ],
+    "totalCount": 150,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 8
+  }
 }
 ```
 
-### 3. Create New Appointment
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - Invalid parameters
+- `401 Unauthorized` - Missing or invalid token
 
-**POST** `/api/appointments`
+---
 
-**Description**: Create a new appointment with availability validation
+### **2. 📄 Get Appointment by ID** `GET /api/Appointments/{id}`
 
-**Request Body**:
+Retrieves a specific appointment by its ID.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Response:**
 ```json
 {
-    "appointmentDate": "2024-01-20T14:30:00",
-    "note": "First consultation",
-    "doctorId": 2,
-    "patientId": 8
-}
-```
-
-**Successful Response**:
-```json
-{
-    "success": true,
-    "message": "Appointment created successfully",
-    "data": {
-        "appointmentId": 10,
-        "appointmentDate": "2024-01-20T14:30:00",
-        "status": "Scheduled",
-        "note": "First consultation",
-        "doctorId": 2,
-        "patientId": 8,
-        "doctorName": "Dr. Sarah Smith",
-        "patientName": "Jane Doe",
-        "doctorSpecialization": "Pediatrics",
-        "createdAt": "2024-01-20T14:30:00"
-    }
-}
-```
-
-### 4. Update Appointment
-
-**PUT** `/api/appointments/{id}`
-
-**Description**: Update information of a specific appointment
-
-**Request Body**:
-```json
-{
-    "appointmentDate": "2024-01-20T15:00:00",
+  "success": true,
+  "message": "Appointment retrieved successfully",
+  "data": {
+    "appointmentId": 1,
+    "appointmentDate": "2024-01-15T10:30:00",
     "status": "Confirmed",
-    "note": "Updated note"
+    "note": "Follow-up appointment",
+    "doctorId": 5,
+    "patientId": 12,
+    "doctorName": "Dr. Sarah Johnson",
+    "patientName": "John Doe",
+    "doctorSpecialization": "Cardiology",
+    "createdAt": "2024-01-10T14:20:00"
+  }
 }
 ```
 
-### 5. Reschedule Appointment
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Appointment not found
+- `400 Bad Request` - Invalid request
 
-**PATCH** `/api/appointments/{id}/reschedule`
+---
 
-**Description**: Change appointment time while keeping old record
+### **3. ➕ Create Appointment** `POST /api/Appointments`
 
-**Request Body**:
+Creates a new appointment.
+
+#### **Request Body:**
 ```json
 {
-    "newAppointmentDate": "2024-01-21T11:00:00",
-    "reason": "Patient request"
+  "appointmentDate": "2024-01-20T14:30:00",
+  "note": "Annual physical examination",
+  "doctorId": 5,
+  "patientId": 12
 }
 ```
 
-### 6. Cancel Appointment
+#### **Validation Rules:**
+- `appointmentDate`: Required, must be future date
+- `doctorId`: Required, must exist in system
+- `patientId`: Required, must exist in system
+- `note`: Optional, max 500 characters
 
-**PATCH** `/api/appointments/{id}/cancel`
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment created successfully",
+  "data": {
+    "appointmentId": 156,
+    "appointmentDate": "2024-01-20T14:30:00",
+    "status": "Scheduled",
+    "note": "Annual physical examination",
+    "doctorId": 5,
+    "patientId": 12,
+    "doctorName": "Dr. Sarah Johnson",
+    "patientName": "John Doe",
+    "doctorSpecialization": "Cardiology",
+    "createdAt": "2024-01-15T09:45:00"
+  }
+}
+```
 
-**Description**: Cancel an appointment with optional reason
+**Note:** Automatically sends notifications to both doctor and patient.
 
-**Request**:
+#### **HTTP Status Codes:**
+- `201 Created` - Appointment created successfully
+- `400 Bad Request` - Invalid data or time slot unavailable
+- `404 Not Found` - Doctor or patient not found
+
+---
+
+### **4. ✏️ Update Appointment** `PUT /api/Appointments/{id}`
+
+Updates an existing appointment.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Request Body:**
+```json
+{
+  "appointmentDate": "2024-01-25T15:00:00",
+  "status": "Confirmed",
+  "note": "Updated note",
+  "doctorId": 6,
+  "patientId": 12
+}
+```
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment updated successfully",
+  "data": {
+    "appointmentId": 1,
+    "appointmentDate": "2024-01-25T15:00:00",
+    "status": "Confirmed",
+    "note": "Updated note",
+    "doctorId": 6,
+    "patientId": 12,
+    "doctorName": "Dr. Michael Chen",
+    "patientName": "John Doe",
+    "doctorSpecialization": "Neurology",
+    "createdAt": "2024-01-10T14:20:00"
+  }
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - Invalid data or time slot unavailable
+- `404 Not Found` - Appointment not found
+
+---
+
+### **5. 🔄 Reschedule Appointment** `PATCH /api/Appointments/{id}/reschedule`
+
+Reschedules an appointment to a new date/time.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Request Body:**
+```json
+{
+  "newAppointmentDate": "2024-01-22T11:00:00",
+  "reason": "Doctor emergency"
+}
+```
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment rescheduled successfully",
+  "data": {
+    "appointmentId": 1,
+    "appointmentDate": "2024-01-22T11:00:00",
+    "status": "Rescheduled",
+    "note": "Rescheduled from 2024-01-15 10:30:00. Reason: Doctor emergency",
+    "doctorId": 5,
+    "patientId": 12,
+    "doctorName": "Dr. Sarah Johnson",
+    "patientName": "John Doe",
+    "doctorSpecialization": "Cardiology",
+    "createdAt": "2024-01-10T14:20:00"
+  }
+}
+```
+
+**Note:** Automatically sends notification to patient about rescheduling.
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - Time slot unavailable
+- `404 Not Found` - Appointment not found
+
+---
+
+### **6. ❌ Cancel Appointment** `PATCH /api/Appointments/{id}/cancel`
+
+Cancels an appointment.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `reason` | string | No | Cancellation reason |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment canceled successfully"
+}
+```
+
+**Note:** Automatically sends cancellation notification to patient.
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Appointment not found
+
+---
+
+### **7. ✅ Confirm Appointment** `PATCH /api/Appointments/{id}/confirm`
+
+Confirms a scheduled appointment.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment confirmed successfully"
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Appointment not found
+
+---
+
+### **8. 🏁 Complete Appointment** `PATCH /api/Appointments/{id}/complete`
+
+Marks an appointment as completed.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment completed successfully"
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Appointment not found
+
+---
+
+### **9. 🗑️ Delete Appointment** `DELETE /api/Appointments/{id}`
+
+Permanently deletes an appointment.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Appointment ID |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Appointment deleted successfully"
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `404 Not Found` - Appointment not found
+
+---
+
+### **10. 📊 Get Appointment Statistics** `GET /api/Appointments/stats`
+
+Retrieves appointment statistics. **Requires Admin or Manager role.**
+
+#### **Headers:**
 ```http
-PATCH /api/appointments/1/cancel?reason=Patient%20unavailable
+Authorization: Bearer {admin_token}
 ```
 
-### 7. Confirm Appointment
-
-**PATCH** `/api/appointments/{id}/confirm`
-
-**Description**: Change appointment status to "Confirmed"
-
-### 8. Complete Appointment
-
-**PATCH** `/api/appointments/{id}/complete`
-
-**Description**: Change appointment status to "Completed"
-
-### 9. Delete Appointment
-
-**DELETE** `/api/appointments/{id}`
-
-**Description**: Permanently delete appointment from system
-
-### 10. Get Appointment Statistics
-
-**GET** `/api/appointments/stats`
-
-**Description**: Retrieve appointment statistics (protected for admins and managers)
-
-**Response**:
+#### **Response:**
 ```json
 {
-    "success": true,
-    "message": "Appointment statistics retrieved successfully",
-    "data": {
-        "totalAppointments": 150,
-        "scheduledAppointments": 45,
-        "confirmedAppointments": 30,
-        "completedAppointments": 60,
-        "canceledAppointments": 15,
-        "todayAppointments": 10,
-        "statusDistribution": {
-            "Scheduled": 45,
-            "Confirmed": 30,
-            "Completed": 60,
-            "Canceled": 15
-        }
+  "success": true,
+  "message": "Appointment statistics retrieved successfully",
+  "data": {
+    "totalAppointments": 1245,
+    "scheduledAppointments": 45,
+    "confirmedAppointments": 30,
+    "completedAppointments": 1150,
+    "canceledAppointments": 20,
+    "todayAppointments": 15,
+    "statusDistribution": {
+      "Scheduled": 45,
+      "Confirmed": 30,
+      "Completed": 1150,
+      "Canceled": 20
     }
+  }
 }
 ```
 
-### 11. Upcoming Appointments
-
-**GET** `/api/appointments/upcoming?days=7`
-
-**Description**: Get upcoming appointments within specified days
-
-### 12. Doctor's Appointments
-
-**GET** `/api/appointments/doctor/{doctorId}?date=2024-01-15`
-
-**Description**: Get all appointments for a specific doctor (or for specific date)
-
-### 13. Patient's Appointments
-
-**GET** `/api/appointments/patient/{patientId}`
-
-**Description**: Get all appointments for a specific patient
-
-### 14. Check Time Slot Availability
-
-**GET** `/api/appointments/availability?doctorId=1&dateTime=2024-01-20T14:30:00`
-
-**Description**: Check if doctor is available at specific time
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `401 Unauthorized` - Invalid or missing token
+- `403 Forbidden` - Insufficient permissions
 
 ---
 
-## Business Logic
+### **11. 🔮 Get Upcoming Appointments** `GET /api/Appointments/upcoming`
 
-### AppointmentService
+Retrieves upcoming appointments for the next specified days.
 
-#### Main Responsibilities:
-1. **Appointment Management**: Full CRUD operations with validation
-2. **Availability Validation**: Prevent appointment conflicts
-3. **Notifications**: Send automated notifications to patients and doctors
-4. **Reporting**: Generate statistics and reports
-5. **Filtering**: Support advanced appointment filtering
+#### **Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `days` | int | No | Number of days ahead (default: 7) |
 
-#### Key Algorithms:
-
-##### Time Slot Availability Check
-```csharp
-private async Task<bool> IsTimeSlotAvailableAsync(int doctorId, DateTime dateTime, int? excludeAppointmentId)
-{
-    var query = _context.Appointments
-        .Where(a => a.DoctorId == doctorId &&
-                   a.AppointmentDate == dateTime &&
-                   a.Status != "Canceled");
-
-    if (excludeAppointmentId.HasValue)
-        query = query.Where(a => a.AppointmentId != excludeAppointmentId.Value);
-
-    return await query.FirstOrDefaultAsync() == null;
-}
-```
-
-##### Create Appointment with Notifications
-```csharp
-public async Task<AppointmentDto> CreateAppointmentAsync(CreateAppointmentDto dto)
-{
-    // Validate doctor and patient existence
-    // Check time slot availability
-    // Create appointment entity
-    // Save to database
-    // Send notifications
-    // Log activity
-}
-```
-
-##### Filtering and Sorting
-```csharp
-public async Task<PagedResult<AppointmentDto>> GetAppointmentsAsync(AppointmentFilterDto filter)
-{
-    // Apply filters
-    // Apply search
-    // Apply sorting
-    // Apply pagination
-    // Return results
-}
-```
-
----
-
-## Authentication & Authorization
-
-### Input Validation
-```csharp
-public class CreateAppointmentDto
-{
-    [Required(ErrorMessage = "Appointment date is required")]
-    [DataType(DataType.DateTime)]
-    public DateTime AppointmentDate { get; set; }
-
-    [StringLength(500, ErrorMessage = "Note cannot exceed 500 characters")]
-    public string? Note { get; set; }
-
-    [Required(ErrorMessage = "Doctor ID is required")]
-    public int DoctorId { get; set; }
-
-    [Required(ErrorMessage = "Patient ID is required")]
-    public int PatientId { get; set; }
-}
-```
-
-### Authorization
-```csharp
-[ApiController]
-[Route("api/[controller]")]
-[Authorize]  // All requests require authentication
-[Produces("application/json")]
-public class AppointmentsController : ControllerBase
-{
-    // Some endpoints require specific roles
-    [Authorize(Roles = "Admin,Manager")]
-    public async Task<ActionResult<AppointmentStatsDto>> GetAppointmentStats()
-}
-```
-
----
-
-## Error Handling
-
-### Standard Error Response Structure
+#### **Response:**
 ```json
 {
-    "success": false,
-    "message": "An error occurred while creating the appointment",
-    "data": null,
-    "errors": [
-        {
-            "field": "appointmentDate",
-            "message": "The selected time slot is not available"
-        }
-    ]
+  "success": true,
+  "message": "Upcoming appointments for the next 7 days retrieved successfully",
+  "data": [
+    {
+      "appointmentId": 1,
+      "appointmentDate": "2024-01-16T09:00:00",
+      "status": "Confirmed",
+      "note": "Follow-up",
+      "doctorId": 5,
+      "patientId": 12,
+      "doctorName": "Dr. Sarah Johnson",
+      "patientName": "John Doe",
+      "doctorSpecialization": "Cardiology",
+      "createdAt": "2024-01-10T14:20:00"
+    }
+  ]
 }
 ```
 
-### Common Error Types
-1. **400 Bad Request**: Invalid data
-2. **404 Not Found**: Appointment not found
-3. **409 Conflict**: Time slot not available
-4. **401 Unauthorized**: Not authenticated
-5. **403 Forbidden**: Insufficient permissions
+#### **HTTP Status Codes:**
+- `200 OK` - Success
 
 ---
 
-## Data Transfer Objects
+### **12. 👨‍⚕️ Get Doctor's Appointments** `GET /api/Appointments/doctor/{doctorId}`
 
-### AppointmentFilterDto
+Retrieves appointments for a specific doctor.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `doctorId` | int | Yes | Doctor ID |
+
+#### **Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `date` | DateTime | No | Filter by specific date |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Doctor appointments for 2024-01-15 retrieved successfully",
+  "data": [
+    {
+      "appointmentId": 1,
+      "appointmentDate": "2024-01-15T09:00:00",
+      "status": "Confirmed",
+      "note": "Annual checkup",
+      "doctorId": 5,
+      "patientId": 12,
+      "doctorName": "Dr. Sarah Johnson",
+      "patientName": "John Doe",
+      "doctorSpecialization": "Cardiology",
+      "createdAt": "2024-01-10T14:20:00"
+    }
+  ]
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+
+---
+
+### **13. 👤 Get Patient's Appointments** `GET /api/Appointments/patient/{patientId}`
+
+Retrieves appointments for a specific patient.
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `patientId` | int | Yes | Patient ID |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Patient appointments retrieved successfully",
+  "data": [
+    {
+      "appointmentId": 1,
+      "appointmentDate": "2024-01-15T09:00:00",
+      "status": "Confirmed",
+      "note": "Annual checkup",
+      "doctorId": 5,
+      "patientId": 12,
+      "doctorName": "Dr. Sarah Johnson",
+      "patientName": "John Doe",
+      "doctorSpecialization": "Cardiology",
+      "createdAt": "2024-01-10T14:20:00"
+    }
+  ]
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+
+---
+
+### **14. ⏰ Check Time Slot Availability** `GET /api/Appointments/availability`
+
+Checks if a specific time slot is available for a doctor.
+
+#### **Query Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `doctorId` | int | Yes | Doctor ID |
+| `dateTime` | DateTime | Yes | Date and time to check |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Time slot availability checked successfully",
+  "data": true
+}
+```
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+
+---
+
+## 📝 **Data Transfer Objects (DTOs)**
+
+### **AppointmentDto**
+```csharp
+public class AppointmentDto
+{
+    public int AppointmentId { get; set; }
+    public DateTime AppointmentDate { get; set; }
+    public string Status { get; set; }
+    public string? Note { get; set; }
+    public int DoctorId { get; set; }
+    public int PatientId { get; set; }
+    public string? DoctorName { get; set; }
+    public string? PatientName { get; set; }
+    public string? DoctorSpecialization { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+```
+
+### **AppointmentFilterDto**
 ```csharp
 public class AppointmentFilterDto
 {
@@ -422,18 +584,46 @@ public class AppointmentFilterDto
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public string? Search { get; set; }
-    
-    // Pagination
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 20;
-    
-    // Sorting
     public string? SortBy { get; set; }
     public bool SortDesc { get; set; } = false;
 }
 ```
 
-### AppointmentStatsDto
+### **CreateAppointmentDto**
+```csharp
+public class CreateAppointmentDto
+{
+    [Required] public DateTime AppointmentDate { get; set; }
+    [MaxLength(500)] public string? Note { get; set; }
+    [Required] public int DoctorId { get; set; }
+    [Required] public int PatientId { get; set; }
+}
+```
+
+### **UpdateAppointmentDto**
+```csharp
+public class UpdateAppointmentDto
+{
+    public DateTime? AppointmentDate { get; set; }
+    public string? Status { get; set; }
+    [MaxLength(500)] public string? Note { get; set; }
+    public int? DoctorId { get; set; }
+    public int? PatientId { get; set; }
+}
+```
+
+### **RescheduleAppointmentDto**
+```csharp
+public class RescheduleAppointmentDto
+{
+    [Required] public DateTime NewAppointmentDate { get; set; }
+    [MaxLength(500)] public string? Reason { get; set; }
+}
+```
+
+### **AppointmentStatsDto**
 ```csharp
 public class AppointmentStatsDto
 {
@@ -443,196 +633,149 @@ public class AppointmentStatsDto
     public int CompletedAppointments { get; set; }
     public int CanceledAppointments { get; set; }
     public int TodayAppointments { get; set; }
-    public Dictionary<string, int> StatusDistribution { get; set; } = new();
+    public Dictionary<string, int> StatusDistribution { get; set; }
 }
 ```
 
-### RescheduleAppointmentDto
+---
+
+## 🔧 **Service Layer**
+
+### **IAppointmentService Interface**
 ```csharp
-public class RescheduleAppointmentDto
+public interface IAppointmentService
 {
-    [Required(ErrorMessage = "New appointment date is required")]
-    [DataType(DataType.DateTime)]
-    public DateTime NewAppointmentDate { get; set; }
-
-    [StringLength(500, ErrorMessage = "Reason cannot exceed 500 characters")]
-    public string? Reason { get; set; }
+    Task<PagedResult<AppointmentDto>> GetAppointmentsAsync(AppointmentFilterDto filter);
+    Task<AppointmentDto?> GetAppointmentByIdAsync(int id);
+    Task<AppointmentDto> CreateAppointmentAsync(CreateAppointmentDto dto);
+    Task<AppointmentDto?> UpdateAppointmentAsync(int id, UpdateAppointmentDto dto);
+    Task<AppointmentDto?> RescheduleAppointmentAsync(int id, RescheduleAppointmentDto dto);
+    Task<bool> CancelAppointmentAsync(int id, string? reason = null);
+    Task<bool> ConfirmAppointmentAsync(int id);
+    Task<bool> CompleteAppointmentAsync(int id);
+    Task<bool> DeleteAppointmentAsync(int id);
+    Task<AppointmentStatsDto> GetAppointmentStatsAsync();
+    Task<IEnumerable<AppointmentDto>> GetUpcomingAppointmentsAsync(int days = 7);
+    Task<IEnumerable<AppointmentDto>> GetDoctorAppointmentsAsync(int doctorId, DateTime? date = null);
+    Task<IEnumerable<AppointmentDto>> GetPatientAppointmentsAsync(int patientId);
+    Task<bool> IsTimeSlotAvailableAsync(int doctorId, DateTime dateTime);
 }
 ```
 
 ---
 
-## Usage Examples
+## ⚠️ **Error Handling**
 
-### Complete Scenario: Create and Manage Appointment
+All endpoints return standardized error responses:
 
-#### Step 1: Check Availability
-```http
-GET /api/appointments/availability?doctorId=5&dateTime=2024-01-25T09:00:00
-```
-
-#### Step 2: Create Appointment
-```http
-POST /api/appointments
-Content-Type: application/json
-
-{
-    "appointmentDate": "2024-01-25T09:00:00",
-    "doctorId": 5,
-    "patientId": 12,
-    "note": "Annual physical examination"
-}
-```
-
-#### Step 3: Confirm Appointment
-```http
-PATCH /api/appointments/25/confirm
-```
-
-#### Step 4: Reschedule (if needed)
-```http
-PATCH /api/appointments/25/reschedule
-Content-Type: application/json
-
-{
-    "newAppointmentDate": "2024-01-26T10:00:00",
-    "reason": "Doctor emergency"
-}
-```
-
-#### Step 5: Complete Appointment
-```http
-PATCH /api/appointments/25/complete
-```
-
-### Advanced Filtering Usage
-
-#### Example 1: Doctor's Appointments in Specific Period
-```http
-GET /api/appointments?
-    doctorId=3&
-    startDate=2024-01-01&
-    endDate=2024-01-31&
-    sortBy=date&
-    sortDesc=false
-```
-
-#### Example 2: Search in Notes
-```http
-GET /api/appointments?
-    search=emergency&
-    status=Completed&
-    page=1&
-    pageSize=10
-```
-
----
-
-## Testing Guide
-
-### Recommended Test Cases
-
-#### Validation Tests
-1. **Availability Test**: Verify appointments don't conflict
-2. **Status Transitions Test**: Verify valid status changes
-3. **Authorization Test**: Verify proper access control
-
-#### Integration Tests
-1. **Create Appointment**: Create appointment with notifications
-2. **Reschedule**: Change time with record updates
-3. **Statistics**: Generate accurate reports
-
-#### Performance Tests
-1. **Filtering**: Query performance with multiple filters
-2. **Pagination**: Loading large data pages
-3. **Notifications**: Notification system performance under load
-
-### Testing Tips
-```csharp
-// Example unit test
-[Fact]
-public async Task CreateAppointment_ValidData_ReturnsAppointmentDto()
-{
-    // Arrange
-    var dto = new CreateAppointmentDto
-    {
-        AppointmentDate = DateTime.Now.AddDays(1),
-        DoctorId = 1,
-        PatientId = 1,
-        Note = "Test appointment"
-    };
-
-    // Act
-    var result = await _service.CreateAppointmentAsync(dto);
-
-    // Assert
-    Assert.NotNull(result);
-    Assert.Equal("Scheduled", result.Status);
-    Assert.Equal(dto.DoctorId, result.DoctorId);
-}
-```
-
----
-
-## Developer Usage Guide
-
-### Required Configuration
+### **Error Response Format:**
 ```json
 {
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=.;Database=HealthAidDB;Trusted_Connection=True;"
-  },
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Microsoft.AspNetCore": "Warning"
-    }
-  },
-  "AppSettings": {
-    "DefaultAppointmentDuration": 30, // minutes
-    "NotificationEnabled": true,
-    "MaxRescheduleAttempts": 2
-  }
+  "success": false,
+  "message": "Error description",
+  "errors": [
+    "Validation error 1",
+    "Validation error 2"
+  ]
 }
 ```
 
-### Upgrade Procedures
-1. Add new fields to model
-2. Update relevant DTOs
-3. Update business service
-4. Update controller
-5. Update database (migration)
-6. Update documentation
-
-### Best Practices
-1. **Pre-validation**: Check time availability before creating appointment
-2. **Notifications**: Send notifications for important changes
-3. **Logging**: Log all important activities
-4. **Rollback**: Provide rollback for critical operations
-5. **Security**: Always validate user permissions
-
-### Special Case Handling
-1. **Recurring Appointments**: Can be extended to support them
-2. **Reminders**: Add reminder system before appointments
-3. **Reviews**: Link appointments with patient reviews
-4. **Attachments**: Support adding files to appointments
+### **Common Error Scenarios:**
+1. **Time Slot Unavailable**: When trying to book an already occupied time slot
+2. **Invalid Status Transition**: When trying to update status in invalid sequence
+3. **Non-existent Entities**: When referencing non-existent doctors or patients
+4. **Permission Denied**: When accessing admin-only endpoints without proper role
 
 ---
 
-## Conclusion
+## 🔔 **Notifications**
 
-This appointment management system provides a comprehensive solution for managing patient appointments in healthcare institutions. It's designed to be flexible, scalable, and maintainable, with a focus on user experience and ease of use.
+The appointment system automatically sends notifications for:
+1. ✅ **Appointment Created** - To both doctor and patient
+2. 🔄 **Appointment Rescheduled** - To patient
+3. ❌ **Appointment Canceled** - To patient
 
-### Strengths:
-- **Clean, organized code** with clear separation of concerns
-- **Comprehensive error handling** with helpful responses
-- **Strong security** with authentication and authorization
-- **Excellent performance** with efficient filtering and pagination
-- **Complete documentation** with practical examples
+---
 
-### Future Development Areas:
-1. Support for recurring appointments
-2. SMS/Email reminder system
-3. Visual calendar interface
-4. Payment system integration
-5. Mobile applications
+## 🎯 **Best Practices**
+
+### **For Consumers:**
+1. Always check time slot availability before creating appointments
+2. Use appropriate status transitions
+3. Handle pagination for large datasets
+4. Implement retry logic for failed requests
+
+### **For Developers:**
+1. Always validate doctor and patient existence
+2. Check time slot availability before updates
+3. Implement proper transaction handling
+4. Log all critical operations
+5. Send notifications for important state changes
+
+---
+
+## 📈 **Performance Considerations**
+
+1. **Pagination**: Always use pagination for listing endpoints
+2. **Caching**: Consider caching statistics and frequently accessed data
+3. **Indexing**: Ensure proper database indexing on `AppointmentDate`, `DoctorId`, `PatientId`, and `Status`
+4. **Async Operations**: All operations are async for better scalability
+
+---
+
+## 🔒 **Security Considerations**
+
+1. **Authentication**: All endpoints require valid JWT tokens
+2. **Authorization**: Some endpoints require specific roles (Admin/Manager)
+3. **Data Validation**: All input is validated at multiple levels
+4. **SQL Injection Protection**: Uses Entity Framework with parameterized queries
+5. **Logging**: All operations are logged for audit trail
+
+---
+
+## 🚀 **Rate Limiting**
+
+Consider implementing rate limiting:
+- 100 requests per minute per user for read operations
+- 20 requests per minute per user for write operations
+- 5 requests per minute for admin operations
+
+---
+
+## 📚 **Additional Resources**
+
+1. **API Versioning**: `/api/v1/Appointments`
+2. **Health Check**: `/health/appointments`
+3. **Swagger Documentation**: `/swagger`
+4. **Postman Collection**: Available in repository
+
+---
+
+## ❓ **Common Questions**
+
+### **Q: How do I handle time zones?**
+**A:** All dates are stored and returned in UTC. Convert to local time on the client side.
+
+### **Q: Can I book appointments in the past?**
+**A:** No, the system validates that appointment dates are in the future.
+
+### **Q: How are cancellations handled?**
+**A:** Cancelled appointments remain in the system with status "Canceled" for reporting purposes.
+
+### **Q: Is there a waiting list feature?**
+**A:** Not currently implemented, but can be added as an enhancement.
+
+---
+
+## 📞 **Support**
+
+For API support:
+- 📧 Email: api-support@healthaid.com
+- 📖 Documentation: https://docs.healthaid.com/api/appointments
+- 🐛 Issues: https://github.com/healthaid/api/issues
+
+---
+
+**Last Updated:** January 15, 2024  
+**API Version:** v1.3.0  
+**Maintainer:** HealthAid API Team
