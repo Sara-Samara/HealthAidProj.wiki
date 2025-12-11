@@ -144,7 +144,3 @@ public class CreateBloodRequestDto
 1.  **Geo-Fencing Notifications:** Using the `LocationService`, we plan to send Push Notifications via SignalR only to donors within a 5km radius of the hospital.
 2.  **Donor Matching Algorithm:** Automatically match requests with the `PatientHealthProfile` (Blood Type field) of registered users.
 3.  **Verification Layer:** Adding a step for NGO admin verification to prevent spam requests.
-
----
-*Documentation for HealthAid API v1.0*
-```
