@@ -1,163 +1,119 @@
-# 🏢 Donors Management Module
+# API Resource: Donors Management
 
-![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Role](https://img.shields.io/badge/Role-Admin%20%26%20Donor-blue?style=for-the-badge)
-![Security](https://img.shields.io/badge/Access-Restricted-red?style=for-the-badge)
+**Controller:** `DonorsController`
+**Base Route:** `/api/Donors`
 
----
+This resource facilitates the management, retrieval, and analysis of all donor profiles, including associated metrics like total donated amount and contribution history.
 
-## 🌟 Overview
-The **Donors Module** is responsible for managing the profiles of individuals or organizations contributing financially to the HealthAid platform. It serves as a central registry that links `User` accounts with their `Donation` history, ensuring transparency and accountability.
+## 1. Data Transfer Objects (DTOs)
 
-### 🎯 Key Features
-1.  **Profile Management:** Create and update donor details (Organization Name, Contact Info).
-2.  **Tracking Contributions:** Automatic calculation of `TotalDonated` amounts.
-3.  **Top Contributors:** Algorithms to identify and display top donors for recognition.
+### 1.1. `DonorDto` (Response Model)
 
----
+The detailed profile returned for a donor record.
 
-## 🏗️ Data Structure & Relationships
-
-The `Donor` entity is a specialized profile linked 1-to-1 with the core `User` entity but maintains a 1-to-Many relationship with `Donations`.
-
-```mermaid
-erDiagram
-    User ||--o| Donor : "has profile"
-    Donor ||--|{ Donation : "makes"
-    Donor {
-        int DonorId
-        string Organization
-        decimal TotalDonated
-        int UserId
-    }
-```
-
----
-
-## 🔌 Endpoint Reference
-
-### 1. 📋 Get All Donors
-> **GET** `/api/Donors`
-
-Retrieves a paginated list of donors with advanced filtering options.
-
-#### 🛡️ Authorization
-Requires `Admin` or `Manager` role.
-
-#### 📥 Query Parameters
-| Parameter | Type | Description |
+| Property | Type | Description |
 | :--- | :--- | :--- |
-| `Search` | `string` | Search by organization name or donor name. |
-| `MinTotalDonated` | `decimal` | Filter donors who donated above a certain amount. |
-| `MaxTotalDonated` | `decimal` | Filter donors who donated below a certain amount. |
-| `Page` | `int` | Page number (default: 1). |
-| `PageSize` | `int` | Items per page (default: 10). |
+| `DonorId` | `int` | Unique identifier for the donor profile. |
+| `Organization` | `string` | The organization or formal name of the donor. |
+| `TotalDonated` | `decimal` | Cumulative sum of all completed donations from this donor. |
+| `UserId` | `int?` | Foreign key to the associated user account (if registered). |
+| `DonorName` | `string` | The full name of the user (`FirstName LastName`) linked via `UserId`. |
+| `Email` | `string` | The email address of the linked user. |
+| `DonationCount` | `int` | The total number of donations made by this donor. |
+| `JoinedAt` | `DateTime` | Timestamp indicating when the linked user account was created. |
 
-#### 📤 Response (200 OK)
-```json
-{
-  "Success": true,
-  "Data": {
-    "Items": [
-      {
-        "DonorId": 5,
-        "Organization": "Save The Children",
-        "TotalDonated": 15000.00,
-        "DonorName": "John Doe",
-        "DonationCount": 12
-      }
-    ],
-    "TotalCount": 1,
-    "TotalPages": 1
-  }
-}
-```
+### 1.2. `CreateDonorDto` (Request Payload - Creation)
 
----
+Used to register a new donor profile, linking it to an existing user account.
 
-### 2. ➕ Create Donor Profile
-> **POST** `/api/Donors`
+| Property | Type | Description | Constraints |
+| :--- | :--- | :--- | :--- |
+| `Organization` | `string` | The name under which the donor will be registered. | **Required**, Length: 2-100 characters. |
+| `UserId` | `int` | The ID of the authenticated user to link the donor profile to. | **Required**. (Must be a valid, unlinked User ID). |
 
-Registers a user as a donor. This is usually the second step after User Registration.
+### 1.3. `UpdateDonorDto` (Request Payload - Update)
 
-#### 🛡️ Authorization
-Requires `Admin` role or self-registration by the user.
+Used for modifying existing donor profile information.
 
-#### 📥 Request Body
-```json
-{
-  "organization": "Red Cross",
-  "userId": 10
-}
-```
+| Property | Type | Description | Constraints |
+| :--- | :--- | :--- | :--- |
+| `Organization` | `string?` | The new organization/name for the donor. | Optional, Length: 2-100 characters. |
+
+### 1.4. `DonorFilterDto` (Query Parameters)
+
+Used for searching, filtering, and paginating the list of donor profiles.
+
+| Property | Type | Description | Defaults / Sorting Options |
+| :--- | :--- | :--- | :--- |
+| `Search` | `string?` | Text search against `Organization` name or `DonorName`. | Optional. |
+| `MinTotalDonated` | `decimal?` | Filters for donors who have donated at least this amount. | Optional. |
+| `MaxTotalDonated` | `decimal?` | Filters for donors who have donated no more than this amount. | Optional. |
+| **`Page`** | `int` | Page number for pagination. | Default: **1**. |
+| **`PageSize`** | `int` | Number of records per page. | Default: **10**. |
+| **`SortBy`** | `string?` | Field to sort results by. | Options: `total`, `organization`. Default sort is by `DonorId`. |
+| **`SortDesc`** | `bool` | Sort direction. | Default: **false** (Ascending). |
 
 ---
 
-### 3. 🏆 Get Top Donors
-> **GET** `/api/Donors/top`
+## 2. API Endpoints
 
-Returns a list of the highest contributing donors based on `TotalDonated` amount. Useful for the public "Hall of Fame" or transparency dashboard.
+### Summary of Operations and Access Control
 
-#### 🛡️ Authorization
-**Public Access** (AllowAnonymous).
+| Method | Path | Description | Required Roles |
+| :--- | :--- | :--- | :--- |
+| **GET** | `/api/Donors` | Retrieve a filtered and paginated list of all donors. | `Admin`, `Manager` |
+| **GET** | `/api/Donors/{id}` | Retrieve details for a specific donor profile. | `Authorized` |
+| **POST** | `/api/Donors` | Create a new donor profile linked to a user. | `Admin`, `Donor` |
+| **PUT** | `/api/Donors/{id}` | Update an existing donor profile's details. | `Admin`, `Donor` |
+| **DELETE** | `/api/Donors/{id}` | Permanently delete a donor profile. | `Admin` |
+| **GET** | `/api/Donors/top` | Retrieve a list of the top donors by total amount donated. | `AllowAnonymous` |
 
-#### 📥 Parameters
-*   `count` (int): Number of top donors to retrieve (default: 5).
+### 2.1. List and Filter Donors
 
-#### 📤 Response (200 OK)
-```json
-{
-  "Success": true,
-  "Data": [
-    {
-      "Organization": "Charity Foundation",
-      "TotalDonated": 50000.00,
-      "DonorName": "Alice Smith"
-    },
-    {
-      "Organization": "Tech Corp",
-      "TotalDonated": 25000.00,
-      "DonorName": "Bob Jones"
-    }
-  ]
-}
-```
+*   **Endpoint:** `GET /api/Donors`
+*   **Purpose:** Comprehensive list retrieval with powerful search and filtering capabilities.
+*   **Query Parameters:** All fields from **`DonorFilterDto`**.
+*   **Success Response (200 OK):** `ApiResponse<PagedResult<DonorDto>>`
 
----
+### 2.2. Get Donor Profile by ID
 
-## 💻 Service Logic (Business Rules)
+*   **Endpoint:** `GET /api/Donors/{id}`
+*   **Purpose:** Fetch the full profile details for a single donor.
+*   **Path Parameter:** `id` (int, `DonorId`).
+*   **Success Response (200 OK):** `ApiResponse<DonorDto>`
+*   **Failure Response (404 Not Found):** If the `DonorId` does not exist.
 
-The `DonorService` enforces specific business rules to maintain data integrity:
+### 2.3. Create Donor Profile
 
-1.  **Duplicate Check:** Before creating a profile, the system checks if the `UserId` is already linked to an existing donor profile to prevent duplicates.
-2.  **Auto-Calculation:** The `TotalDonated` field is not manually editable; it is automatically updated by the `DonationService` whenever a donation transaction is completed.
-3.  **Secure Deletion:** Deleting a donor profile is restricted if there are active donations linked to it (Referential Integrity).
+*   **Endpoint:** `POST /api/Donors`
+*   **Purpose:** Register a user as a formal donor, enabling tracking of their contributions.
+*   **Request Body:** **`CreateDonorDto`** (JSON Payload).
+*   **Success Response (201 Created):** `ApiResponse<DonorDto>` (Returns the newly created profile).
+*   **Failure Responses (400 Bad Request):**
+    *   If `UserId` is not found.
+    *   If the user associated with `UserId` is already registered as a donor.
 
-### Logic Snippet (`DonorService.cs`)
-```csharp
-public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
-{
-    // Rule: User must exist
-    var userExists = await _context.Users.AnyAsync(u => u.Id == dto.UserId);
-    if (!userExists) throw new ArgumentException("User not found");
+### 2.4. Update Donor Profile
 
-    // Rule: One profile per user
-    var exists = await _context.Donors.AnyAsync(d => d.UserId == dto.UserId);
-    if (exists) throw new InvalidOperationException("This user is already registered as a donor.");
+*   **Endpoint:** `PUT /api/Donors/{id}`
+*   **Purpose:** Modify editable fields (e.g., Organization name) on a donor profile.
+*   **Path Parameter:** `id` (int, `DonorId`).
+*   **Request Body:** **`UpdateDonorDto`** (JSON Payload).
+*   **Success Response (200 OK):** `ApiResponse<DonorDto>` (Returns the updated profile).
+*   **Failure Response (404 Not Found):** If the `DonorId` does not exist.
 
-    // ... Creation Logic
-}
-```
+### 2.5. Delete Donor Profile
 
----
+*   **Endpoint:** `DELETE /api/Donors/{id}`
+*   **Purpose:** Remove a donor profile from the system.
+*   **Path Parameter:** `id` (int, `DonorId`).
+*   **Success Response (200 OK):** `ApiResponse<object>` with a success message.
+*   **Failure Response (404 Not Found):** If the `DonorId` does not exist.
 
-## 🔙 Navigation
+### 2.6. Get Top Donors
 
-<div align="center">
-
-**[🏠 Return to Home](Home)** 
-
-</div>
-
-
-*© 2025 HealthAid Project. All Rights Reserved.*
+*   **Endpoint:** `GET /api/Donors/top`
+*   **Purpose:** Retrieve a list of the highest contributors, ranked by `TotalDonated` amount.
+*   **Authorization:** **`AllowAnonymous`** (Publicly visible leaderboard).
+*   **Query Parameter:** `count` (int, optional, Default: 5). Specifies the number of top donors to retrieve.
+*   **Success Response (200 OK):** `ApiResponse<List<DonorDto>>`
