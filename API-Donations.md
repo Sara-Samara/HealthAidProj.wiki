@@ -24,14 +24,14 @@ The donation process involves multiple steps to ensure financial accuracy.
 
 ```mermaid
 graph TD
-    Donor([Donor]) -->|Initiate Donation| API[Donation Controller]
-    API -->|Create Record (Pending)| DB[(Database)]
-    API -->|Redirect to Payment| Stripe[Payment Gateway]
+    Donor([Donor]) -- "Initiate Donation" --> API[Donation Controller]
+    API -- "Create Record (Pending)" --> DB[(Database)]
+    API -- "Redirect to Payment" --> Stripe[Payment Gateway]
     
-    Stripe -->|Payment Success| Webhook
-    Webhook -->|Update Status (Completed)| Service
-    Service -->|Increase Sponsorship Fund| DB
-    Service -->|Log Transaction| DB
+    Stripe -- "Payment Success" --> Webhook
+    Webhook -- "Update Status (Completed)" --> Service
+    Service -- "Increase Sponsorship Fund" --> DB
+    Service -- "Log Transaction" --> DB
 ```
 
 ## 🔌 Endpoint Reference
