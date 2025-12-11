@@ -155,10 +155,9 @@ public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
 
 <div align="center">
 
-| **[🏠 Return to Home](Home)** | 
+**[🏠 Return to Home](Home)** 
 
 </div>
 
----
+
 *© 2025 HealthAid Project. All Rights Reserved.*
-```
