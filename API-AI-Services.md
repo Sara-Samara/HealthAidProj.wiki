@@ -292,7 +292,3 @@ public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
 
  **[🏠 Return to Home](Home)** 
 </div>
-
----
-*Documentation for HealthAid API v1.0*
-```
