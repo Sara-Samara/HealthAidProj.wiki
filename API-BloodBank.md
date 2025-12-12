@@ -1,15 +1,5 @@
 # API MedicineRequests
-
-**Edit**  
-New page  
-
-Sara-Samara edited this page on December 2025 · 1 revision  
-
-Jump to bottom  
-
 ---
-
-# Medicine Requests API Documentation
 
 ## Overview
 
