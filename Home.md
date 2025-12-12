@@ -1,9 +1,3 @@
-Based on the course requirements detailed in the PDF and the actual implementation of your project, here is the comprehensive, professional **Wiki Documentation**.
-
-You can copy this content directly into your GitHub Wiki **Home** page or a dedicated **ProjectReport.md** file. It is written in a formal, academic tone suitable for submission to Dr. Amjad AbuHassan.
-
-***
-
 # HealthAid - Digital Healthcare Platform Documentation
 
 ## 1. Project Overview
