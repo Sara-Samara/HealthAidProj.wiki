@@ -66,4 +66,4 @@ Explore the detailed documentation for each module. Every controller in the syst
 | **[ Files](API-Files)** | Uploading Medical Reports, X-Rays, and Profile Images. |
 | **[ Services](API-Services)** | General platform services lookup and categorization. |
 | **[ Sync](API-Sync)** | Handling data synchronization for offline-first capabilities. |
-| **[ Test](API-Test)** | Health check endpoints to verify API availability. |
+| **[ Localization & Internationalization ](API-Localization & Internationalization )** | Health check endpoints to verify API availability. |
