@@ -1,1312 +1,1050 @@
-# API BloodBank
+# **Patients Management System - API Documentation**
 
-## Overview
+## **Module Overview**
 
-The Blood Bank API provides emergency blood request management within the HealthAid system. This API allows patients, hospitals, and healthcare providers to broadcast urgent blood needs and view active blood requests in real-time, facilitating life-saving donations and emergency response coordination.
+The Patients Management System is the core component of the HealthPal platform that manages all patient-related data and operations. This system serves as the central repository for patient information, medical history, and healthcare interactions, connecting patients with the various healthcare services offered by the platform.
 
-### Base URL
+---
 
+## **Problem Statement and Motivation**
+
+Managing patient information in Palestine's healthcare system faces numerous challenges:
+- Fragmented medical records across different healthcare providers
+- Lack of centralized patient health history
+- Difficulty in tracking patient engagement with healthcare services
+- Inefficient communication between patients and healthcare providers
+- Limited demographic and health statistics for public health planning
+
+Our Patients Management System addresses these issues by providing:
+- **Unified patient profiles** with comprehensive medical information
+- **Centralized health history** tracking across all platform services
+- **Demographic analytics** for healthcare resource planning
+- **Secure data management** with proper access controls
+- **Integration hub** connecting patients with all platform services
+
+---
+
+## **System Architecture**
+
+### **Patient Data Flow:**
 ```
-https://api.healthaid.com/api/BloodBank
+Patient Registration → Profile Creation → Medical History Recording → 
+Service Interactions → Progress Tracking → Health Analytics
+```
+
+### **Core Components:**
+
+1. **Profile Management Engine** - Handles patient demographic and personal information
+2. **Medical History Module** - Manages health conditions, allergies, and medical background
+3. **Service Integration Hub** - Connects patient data with appointments, consultations, etc.
+4. **Analytics Engine** - Generates health statistics and demographic insights
+5. **Access Control System** - Manages permissions for viewing and editing patient data
+
+### **Database Schema:**
+```sql
+CREATE TABLE Patients (
+    PatientId INT PRIMARY KEY AUTO_INCREMENT,
+    PatientName VARCHAR(50) NOT NULL,
+    MedicalHistory TEXT,
+    DateOfBirth DATE,
+    Gender VARCHAR(10),
+    BloodType VARCHAR(5),
+    UserId INT NOT NULL,
+    NGOId INT,
+    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (UserId) REFERENCES Users(UserId),
+    FOREIGN KEY (NGOId) REFERENCES NGOs(NGOId)
+);
+```
+
+### **Relationships:**
+```
+Patient (1) → (1) User Account
+Patient (1) → (1) NGO (optional)
+Patient (1) → (Many) Consultations
+Patient (1) → (Many) Appointments
+Patient (1) → (Many) Medicine Requests
+Patient (1) → (Many) Sponsorships
+Patient (1) → (Many) Mental Support Sessions
 ```
 
 ---
 
-## Authentication & Authorization
+## **Key Features and Capabilities**
 
-Endpoints have varied authentication requirements from public access to authenticated user operations.
+### **1. Comprehensive Profile Management**
+- **Detailed patient demographics** including name, date of birth, gender
+- **Medical history documentation** with structured and free-text options
+- **Blood type tracking** for emergency and transfusion purposes
+- **NGO affiliation management** for sponsored healthcare programs
+- **Age calculation** and demographic categorization
 
-### Roles and Permissions:
+### **2. Service Integration Tracking**
+- **Consultation history** - All medical consultations with dates and outcomes
+- **Appointment tracking** - Scheduled and completed medical appointments
+- **Medicine request history** - Record of all medication requests and fulfillment
+- **Sponsorship participation** - Medical funding program involvement
+- **Mental health sessions** - Therapy and counseling session tracking
 
-- **Admin:** Full access to all endpoints
-- **Manager:** Most access except sensitive operations
-- **Doctor:** Create and view blood requests
-- **Patient:** Create and view blood requests
-- **Public:** Read-only access to active blood requests (anonymous access allowed)
+### **3. Advanced Search and Filtering**
+- **Multi-criteria patient search** by name, demographics, or medical history
+- **Blood type filtering** for donor matching or medical planning
+- **NGO-based grouping** for program management
+- **Age range filtering** for pediatric or geriatric care planning
+- **Medical history presence detection** for comprehensive care identification
 
-```
-Authorization: Bearer {your_jwt_token} # For authenticated endpoints
-```
-
----
-
-## 📋 Models
-
-### BloodRequest Model (Models/Extras/BloodRequest.cs)
-
-```csharp
-public class BloodRequest
-{
-    public int Id { get; set; }
-
-    [Required]
-    public string BloodType { get; set; } = string.Empty; // A+, O-, etc.
-
-    [Required]
-    public string HospitalName { get; set; } = string.Empty;
-
-    public string ContactNumber { get; set; } = string.Empty;
-
-    [Required]
-    public string UrgencyLevel { get; set; } = "High"; // Low, Medium, High, Critical
-
-    public bool IsFulfilled { get; set; } = false;
-
-    public int RequesterId { get; set; } // User ID
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-```
-
-### Key Properties:
-
-- **BloodType:** Required blood type using ABO and Rh system (e.g., A+, O-, AB+)
-- **HospitalName:** Healthcare facility where blood is needed
-- **ContactNumber:** Emergency contact information
-- **UrgencyLevel:** Criticality of request (Low, Medium, High, Critical)
-- **IsFulfilled:** Status indicating if request has been fulfilled
-- **RequesterId:** User ID of person/hospital making request
-- **CreatedAt:** Timestamp when request was created
-
-### Relationships:
-
-- **Many-to-One with User:** Multiple blood requests can be created by one user
-- **Independent Entity:** Blood requests operate independently for emergency response
+### **4. Analytics and Reporting**
+- **Demographic statistics** - Age, gender, blood type distributions
+- **Service utilization metrics** - Consultation, appointment, medication patterns
+- **Growth tracking** - New patient registrations over time
+- **Chronic condition identification** - Automatic detection from medical history
+- **Healthcare engagement scoring** - Patient activity level assessment
 
 ---
 
-## 🔌 API Endpoints
+## **API Endpoints Reference**
 
-### 1. Create Blood Request `POST /api/BloodBank/request`
+### **Base URL:** `/api/Patients`
 
-Creates a new emergency blood request and broadcasts it to potential donors. Requires authentication.
+### **1. Retrieve All Patients**
+```
+GET /api/Patients
+```
+**Purpose:** Retrieve patient records with advanced filtering, sorting, and pagination
 
-#### Request Body:
+**Use Case:** Healthcare administrator managing patient database or doctor reviewing patient roster
 
+**Authorization:** Admin, Manager, Doctor roles required
+
+**Query Parameters:**
+- `search=` - Search in patient name or medical history
+- `gender=` - Filter by gender (Male/Female)
+- `bloodType=` - Filter by blood type (A+, B-, O+, etc.)
+- `ngoId=` - Filter by NGO affiliation
+- `minAge=` and `maxAge=` - Age range filtering
+- `hasMedicalHistory=` - Filter patients with/without medical history
+- `page=` and `pageSize=` - Pagination controls
+- `sortBy=` and `sortDesc=` - Sorting options (name, age, gender, bloodtype)
+
+**Example Request:**
+```http
+GET /api/Patients?search=Ahmed&bloodType=O+&minAge=18&maxAge=60&page=1&pageSize=20&sortBy=name&sortDesc=false
+```
+
+### **2. Create New Patient Profile**
+```
+POST /api/Patients
+```
+**Purpose:** Register a new patient in the system
+
+**Use Case:** Patient registration during first platform use or administrator adding patient records
+
+**Authorization:** Admin, Manager roles required
+
+**Request Body:**
 ```json
 {
-  "bloodType": "O-",
-  "hospitalName": "City General Hospital",
-  "contactNumber": "+1-555-123-4567",
-  "urgencyLevel": "Critical"
+  "patientName": "Ahmed Mohammed",
+  "medicalHistory": "Type 2 diabetes diagnosed 2018, hypertension managed with medication",
+  "dateOfBirth": "1985-05-15",
+  "gender": "Male",
+  "bloodType": "O+",
+  "userId": 123,
+  "ngoId": 456
 }
 ```
 
-#### Validation Rules:
+**Validation Rules:**
+- Patient name required (3-50 characters)
+- User must exist in the system
+- Blood type must follow standard format (A+, A-, B+, B-, O+, O-, AB+, AB-)
+- Date of birth must be valid date
+- Gender must be Male or Female
+- NGO must exist if provided
 
-- **bloodType:** Required, valid ABO Rh format (e.g., A+, B-, AB+, O-)
-- **hospitalName:** Required, 2-100 characters
-- **contactNumber:** Required, valid phone number format
-- **urgencyLevel:** Optional, must be "Low", "Medium", "High", or "Critical" (default: "High")
+### **3. Retrieve Specific Patient**
+```
+GET /api/Patients/{id}
+```
+**Purpose:** Get detailed information about a specific patient
 
-#### Response:
+**Use Case:** Doctor reviewing patient profile before consultation or patient viewing own profile
 
+**Authorization:** Admin, Manager, Doctor, Patient roles (patients can only view own profile)
+
+### **4. Retrieve Patient by User ID**
+```
+GET /api/Patients/user/{userId}
+```
+**Purpose:** Get patient profile associated with a specific user account
+
+**Use Case:** User accessing their patient profile or administrator finding patient by user account
+
+**Authorization:** Admin, Manager, Doctor, Patient roles
+
+### **5. Update Patient Profile**
+```
+PUT /api/Patients/{id}
+```
+**Purpose:** Update existing patient information
+
+**Use Case:** Patient updating personal information or doctor adding to medical history
+
+**Authorization:** Admin, Manager, Patient roles (patients can only update own profile)
+
+**Request Body (Partial updates supported):**
 ```json
 {
-  "id": 45,
-  "bloodType": "O-",
-  "hospitalName": "City General Hospital",
-  "urgencyLevel": "Critical",
-  "contactNumber": "+1-555-123-4567",
-  "createdAt": "2025-12-12T10:30:00Z"
+  "patientName": "Ahmed Mohammed Ali",
+  "medicalHistory": "Type 2 diabetes diagnosed 2018, hypertension managed with medication. Allergy: Penicillin.",
+  "bloodType": "O+",
+  "ngoId": 789
 }
 ```
 
-#### Business Logic:
+### **6. Delete Patient Profile**
+```
+DELETE /api/Patients/{id}
+```
+**Purpose:** Remove a patient from the system
 
-1. Validates blood type format (ABO Rh system)
-2. Associates request with authenticated user
-3. Sets default urgency level if not provided
-4. Marks request as unfulfilled
-5. Logs creation timestamp
-6. Triggers notification system for potential donors
-7. Updates emergency response dashboard
+**Use Case:** Administrator cleaning up duplicate records or handling data privacy requests
 
-#### HTTP Status Codes:
+**Authorization:** Admin role only
 
-- **201 Created** - Blood request created successfully
-- **400 Bad Request** - Invalid data or validation failed
-- **401 Unauthorized** - Missing or invalid token
-- **500 Internal Server Error** - Server error
+**Business Rules:**
+- Cannot delete patients with related records (consultations, appointments, etc.)
+- User account role is updated if this was their only patient profile
+- Comprehensive validation before deletion
 
----
+### **7. Toggle Active Status**
+```
+POST /api/Patients/{id}/toggle-status
+```
+**Purpose:** Activate or deactivate patient profile
 
-### 2. Get Active Blood Requests `GET /api/BloodBank/active`
+**Use Case:** Temporarily disable patient access or reactivate dormant accounts
 
-Retrieves all active (unfulfilled) blood requests, ordered by creation date (newest first). Public access allowed.
+**Authorization:** Admin, Manager roles required
 
-#### Request Parameters (Query String):
+### **8. Get Available Blood Types**
+```
+GET /api/Patients/blood-types
+```
+**Purpose:** Retrieve all blood types present in the patient database
 
-| Parameter | Type | Required | Description | Example |
-|-----------|------|----------|-------------|---------|
-| bloodType | string | No | Filter by specific blood type | `?bloodType=O+` |
-| urgencyLevel | string | No | Filter by urgency level | `?urgencyLevel=Critical` |
-| hospitalName | string | No | Filter by hospital name | `?hospitalName=General` |
-| limit | int | No | Limit number of results (default: all) | `?limit=10` |
+**Use Case:** Blood donation program planning or emergency blood matching
 
-#### Response:
+**Authorization:** Admin, Manager, Doctor roles required
 
+**Response Example:**
+```json
+["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]
+```
+
+### **9. Get Patient Statistics**
+```
+GET /api/Patients/stats
+```
+**Purpose:** Get comprehensive patient demographic and health statistics
+
+**Use Case:** Healthcare administrator dashboard or public health planning
+
+**Authorization:** Admin, Manager roles required
+
+**Response Example:**
+```json
+{
+  "totalPatients": 1250,
+  "genderDistribution": {
+    "Male": 650,
+    "Female": 580,
+    "Unknown": 20
+  },
+  "bloodTypeDistribution": {
+    "O+": 450,
+    "A+": 320,
+    "B+": 280,
+    "AB+": 100,
+    "O-": 50,
+    "A-": 30,
+    "B-": 15,
+    "AB-": 5
+  },
+  "averageAge": 42.5,
+  "patientsWithMedicalHistory": 850,
+  "newPatientsThisMonth": 45
+}
+```
+
+### **10. Get Patients by NGO**
+```
+GET /api/Patients/ngo/{ngoId}
+```
+**Purpose:** Retrieve all patients affiliated with a specific NGO
+
+**Use Case:** NGO administrator managing their patient cohort or program evaluation
+
+**Authorization:** Admin, Manager roles required
+
+### **11. Get Patients by Blood Type**
+```
+GET /api/Patients/blood-type/{bloodType}
+```
+**Purpose:** Find all patients with a specific blood type
+
+**Use Case:** Emergency blood donor matching or blood type-specific medical planning
+
+**Authorization:** Admin, Manager, Doctor roles required
+
+### **12. Get Medical Summary for All Patients**
+```
+GET /api/Patients/medical-summary
+```
+**Purpose:** Retrieve condensed medical information for all patients
+
+**Use Case:** Doctor reviewing patient panel or administrator assessing healthcare needs
+
+**Authorization:** Admin, Manager, Doctor roles required
+
+**Response Example:**
 ```json
 [
   {
-    "id": 45,
-    "bloodType": "O-",
-    "hospitalName": "City General Hospital",
-    "urgencyLevel": "Critical",
-    "contactNumber": "+1-555-123-4567",
-    "createdAt": "2025-12-12T10:30:00Z"
-  },
-  {
-    "id": 44,
-    "bloodType": "A+",
-    "hospitalName": "Regional Medical Center",
-    "urgencyLevel": "High",
-    "contactNumber": "+1-555-987-6543",
-    "createdAt": "2025-12-12T09:15:00Z"
+    "patientId": 1,
+    "patientName": "Ahmed Mohammed",
+    "bloodType": "O+",
+    "hasMedicalHistory": true,
+    "totalConsultations": 5,
+    "totalMedicineRequests": 3,
+    "lastConsultationDate": "2024-01-10",
+    "hasChronicConditions": true
   }
 ]
 ```
 
-#### Public Access Features:
+### **13. Check Patient Existence**
+```
+GET /api/Patients/exists/{id}
+```
+**Purpose:** Verify if a patient ID exists in the system
 
-- No authentication required for viewing active requests
-- Potential donors can browse urgent needs
-- Filter by blood type for donor compatibility
-- View hospital locations and contact information
-- Real-time updates for emergency response
+**Use Case:** Form validation or system integration verification
 
-#### HTTP Status Codes:
+**Authorization:** Admin, Manager, Doctor roles required
 
-- **200 OK** - Success
-- **400 Bad Request** - Invalid parameters
-- **500 Internal Server Error** - Server error
+### **14. Get Total Patient Count**
+```
+GET /api/Patients/count
+```
+**Purpose:** Get total number of patients in the system
+
+**Use Case:** Dashboard statistics or system capacity planning
+
+**Authorization:** Admin, Manager roles required
 
 ---
 
-## 📦 Data Transfer Objects (DTOs)
+## **Patient Profile Structure**
 
-### BloodRequestDto
+### **Core Information:**
+1. **Personal Details**
+   - Full name
+   - Date of birth (with automatic age calculation)
+   - Gender
+   - Blood type (with validation)
 
-```csharp
-public class BloodRequestDto
-{
-    public int Id { get; set; }
-    public string BloodType { get; set; } = string.Empty;
-    public string HospitalName { get; set; } = string.Empty;
-    public string UrgencyLevel { get; set; } = string.Empty;
-    public string ContactNumber { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; }
-}
+2. **Medical Information**
+   - Comprehensive medical history (text field)
+   - Automatic chronic condition detection
+   - Allergy tracking (from medical history text)
+
+3. **System Integration**
+   - Linked user account
+   - NGO affiliation (optional)
+   - Service usage statistics
+
+4. **Derived Statistics**
+   - Total consultations count
+   - Total appointments count
+   - Total medicine requests count
+   - Last consultation date
+   - Healthcare engagement level
+
+### **Medical History Format:**
+The medical history field supports both structured and free-text formats:
+
+```json
+"MedicalHistory": "Type 2 diabetes diagnosed 2018, managed with Metformin 500mg twice daily. 
+Hypertension diagnosed 2020, managed with Lisinopril 10mg daily. 
+Allergies: Penicillin, Shellfish. 
+Previous surgeries: Appendectomy 2015. 
+Family history: Father - Heart disease at age 55."
 ```
 
-### CreateBloodRequestDto
-
-```csharp
-public class CreateBloodRequestDto
-{
-    [Required]
-    [RegularExpression("^(A|B|AB|O)[+-]$", 
-     ErrorMessage = "Invalid blood type (e.g., A+, O-)")]
-    public string BloodType { get; set; } = string.Empty;
-
-    [Required]
-    [StringLength(100, MinimumLength = 2)]
-    public string HospitalName { get; set; } = string.Empty;
-
-    [Required]
-    [Phone]
-    public string ContactNumber { get; set; } = string.Empty;
-
-    [RegularExpression("^(Low|Medium|High|Critical)$")]
-    public string UrgencyLevel { get; set; } = "High";
-}
-```
+**Automatic Detection:**
+- Chronic conditions: diabetes, hypertension, asthma, etc.
+- Allergies: medication, food, environmental
+- Surgeries and procedures
+- Family medical history
 
 ---
 
-## 🔧 Service Layer
+## **Security and Privacy Considerations**
 
-### IBloodBankService Interface
+### **Access Control Matrix:**
 
-```csharp
-public interface IBloodBankService
-{
-    Task<BloodRequestDto> CreateRequestAsync(CreateBloodRequestDto dto, int userId);
-    Task<List<BloodRequestDto>> GetActiveRequestsAsync();
-}
-```
+| Action | Patient | Doctor | Manager | Admin |
+|--------|---------|--------|---------|-------|
+| View all patients | No | Yes | Yes | Yes |
+| View own profile | Yes | N/A | N/A | N/A |
+| View specific patient | No | Assigned only | Yes | Yes |
+| Create patient | No | No | Yes | Yes |
+| Update own profile | Yes | N/A | N/A | N/A |
+| Update other profiles | No | Assigned only | Yes | Yes |
+| Delete patient | No | No | No | Yes |
+| View statistics | No | No | Yes | Yes |
+| Export patient data | No | No | No | Yes |
 
-### Key Service Methods
+### **Data Protection Measures:**
 
-#### CreateRequestAsync
+1. **Medical Data Privacy**
+   - Sensitive health information access controls
+   - Audit logging of all medical data access
+   - Encryption of sensitive medical history
+   - Consent-based data sharing
 
-```csharp
-public async Task<BloodRequestDto> CreateRequestAsync(CreateBloodRequestDto dto, int userId)
-{
-    // Create blood request entity
-    var request = new BloodRequest
-    {
-        BloodType = dto.BloodType,
-        HospitalName = dto.HospitalName,
-        ContactNumber = dto.ContactNumber,
-        UrgencyLevel = dto.UrgencyLevel,
-        RequesterId = userId,
-        CreatedAt = DateTime.UtcNow,
-        IsFulfilled = false
-    };
+2. **Role-Based Restrictions**
+   - Patients can only access their own data
+   - Doctors can only access their assigned patients
+   - Managers have broader but still limited access
+   - Admins have full access with auditing
 
-    _context.BloodRequests.Add(request);
-    await _context.SaveChangesAsync();
+3. **Compliance Features**
+   - GDPR-compliant data handling
+   - HIPAA-equivalent privacy protection
+   - Right to erasure implementation
+   - Data portability capabilities
 
-    // Log emergency request
-    _logger.LogInformation(
-        "Emergency blood request created: {BloodType} at {HospitalName} by user {UserId}",
-        dto.BloodType, dto.HospitalName, userId);
-
-    // Trigger notifications to potential donors
-    await TriggerDonorNotificationsAsync(request);
-
-    // Return DTO
-    return new BloodRequestDto
-    {
-        Id = request.Id,
-        BloodType = request.BloodType,
-        HospitalName = request.HospitalName,
-        ContactNumber = request.ContactNumber,
-        UrgencyLevel = request.UrgencyLevel,
-        CreatedAt = request.CreatedAt
-    };
-}
-```
-
-#### GetActiveRequestsAsync
-
-```csharp
-public async Task<List<BloodRequestDto>> GetActiveRequestsAsync()
-{
-    var activeRequests = await _context.BloodRequests
-        .Where(b => !b.IsFulfilled)
-        .OrderByDescending(b => b.CreatedAt)
-        .Select(b => new BloodRequestDto
-        {
-            Id = b.Id,
-            BloodType = b.BloodType,
-            HospitalName = b.HospitalName,
-            ContactNumber = b.ContactNumber,
-            UrgencyLevel = b.UrgencyLevel,
-            CreatedAt = b.CreatedAt
-        })
-        .ToListAsync();
-
-    // Add urgency-based sorting (Critical first)
-    return activeRequests
-        .OrderByDescending(r => GetUrgencyPriority(r.UrgencyLevel))
-        .ThenByDescending(r => r.CreatedAt)
-        .ToList();
-}
-
-private int GetUrgencyPriority(string urgencyLevel)
-{
-    return urgencyLevel switch
-    {
-        "Critical" => 4,
-        "High" => 3,
-        "Medium" => 2,
-        "Low" => 1,
-        _ => 0
-    };
-}
-```
+### **Audit Trail:**
+- All profile creation and modification logging
+- Medical history access tracking
+- Export and data sharing records
+- Failed access attempt monitoring
 
 ---
 
-## 🏗️ Architecture Patterns
+## **Business Logic and Validation Rules**
 
-### Emergency Response Pattern
+### **Patient Creation Rules:**
+
+1. **User Validation**
+   ```csharp
+   var user = await _context.Users.FindAsync(patientDto.UserId);
+   if (user == null)
+       throw new ArgumentException("User not found");
+   
+   // Update user role to Patient
+   if (user.Role != "Patient")
+   {
+       user.Role = "Patient";
+       _context.Users.Update(user);
+   }
+   ```
+
+2. **Blood Type Validation**
+   ```csharp
+   private bool IsValidBloodType(string bloodType)
+   {
+       var validTypes = new[] { "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-" };
+       return validTypes.Contains(bloodType);
+   }
+   ```
+
+3. **Age Calculation**
+   ```csharp
+   public int? CalculateAge(DateTime? dateOfBirth)
+   {
+       if (!dateOfBirth.HasValue) return null;
+       
+       var today = DateTime.Today;
+       var age = today.Year - dateOfBirth.Value.Year;
+       
+       // Adjust if birthday hasn't occurred this year
+       if (dateOfBirth.Value.Date > today.AddYears(-age)) 
+           age--;
+           
+       return age;
+   }
+   ```
+
+### **Deletion Protection Rules:**
+
+1. **Related Data Check**
+   ```csharp
+   if (patient.Consultations.Any() || 
+       patient.Appointments.Any() || 
+       patient.MedicineRequests.Any())
+   {
+       throw new InvalidOperationException(
+           "Cannot delete patient with related records. " +
+           "Please delete related records first.");
+   }
+   ```
+
+2. **User Role Management**
+   ```csharp
+   // Check if this is the user's only patient profile
+   var otherPatientProfiles = await _context.Patients
+       .CountAsync(p => p.UserId == patient.UserId && p.PatientId != id);
+   
+   if (otherPatientProfiles == 0)
+   {
+       // Revert user role to default
+       user.Role = "User";
+       _context.Users.Update(user);
+   }
+   ```
+
+### **Medical History Analysis:**
 
 ```csharp
-public class BloodRequestEmergencyHandler
+public MedicalHistoryAnalysis AnalyzeMedicalHistory(string medicalHistory)
 {
-    public async Task<EmergencyResponse> HandleBloodRequestAsync(BloodRequest request)
-    {
-        var response = new EmergencyResponse();
-        
-        // Step 1: Validate urgency
-        if (request.UrgencyLevel == "Critical")
-        {
-            response.EscalationLevel = EmergencyEscalation.Immediate;
-            
-            // Notify hospital emergency team
-            await NotifyEmergencyTeamAsync(request);
-            
-            // Alert nearby blood banks
-            await AlertBloodBanksAsync(request);
-            
-            // Update emergency dashboard
-            await UpdateEmergencyDashboardAsync(request);
-        }
-        
-        // Step 2: Find potential donors
-        var potentialDonors = await FindCompatibleDonorsAsync(request.BloodType);
-        
-        // Step 3: Send notifications
-        foreach (var donor in potentialDonors)
-        {
-            await SendDonorNotificationAsync(donor, request);
-        }
-        
-        // Step 4: Log emergency action
-        await LogEmergencyActionAsync(request, potentialDonors.Count);
-        
-        return response;
-    }
+    var analysis = new MedicalHistoryAnalysis();
     
-    private async Task<List<User>> FindCompatibleDonorsAsync(string requiredBloodType)
-    {
-        // Find users with compatible blood types
-        var compatibleTypes = GetCompatibleBloodTypes(requiredBloodType);
-        
-        return await _context.Users
-            .Where(u => u.BloodType != null && compatibleTypes.Contains(u.BloodType))
-            .Where(u => u.IsDonorEligible)
-            .Where(u => u.LastDonationDate < DateTime.UtcNow.AddMonths(-3) || 
-                       u.LastDonationDate == null)
-            .OrderByDescending(u => u.DonationWillingnessScore)
-            .Take(50) // Limit to top 50 potential donors
-            .ToListAsync();
-    }
+    if (string.IsNullOrEmpty(medicalHistory))
+        return analysis;
     
-    private List<string> GetCompatibleBloodTypes(string requiredType)
-    {
-        // Blood type compatibility logic
-        var compatibilityMap = new Dictionary<string, List<string>>
-        {
-            ["O-"] = new List<string> { "O-" },
-            ["O+"] = new List<string> { "O-", "O+" },
-            ["A-"] = new List<string> { "O-", "A-" },
-            ["A+"] = new List<string> { "O-", "O+", "A-", "A+" },
-            ["B-"] = new List<string> { "O-", "B-" },
-            ["B+"] = new List<string> { "O-", "O+", "B-", "B+" },
-            ["AB-"] = new List<string> { "O-", "A-", "B-", "AB-" },
-            ["AB+"] = new List<string> { "O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+" }
-        };
-        
-        return compatibilityMap.TryGetValue(requiredType, out var compatibleTypes) 
-            ? compatibleTypes 
-            : new List<string>();
-    }
+    // Chronic condition detection
+    analysis.HasDiabetes = medicalHistory.Contains("diabetes", StringComparison.OrdinalIgnoreCase);
+    analysis.HasHypertension = medicalHistory.Contains("hypertension", StringComparison.OrdinalIgnoreCase);
+    analysis.HasAsthma = medicalHistory.Contains("asthma", StringComparison.OrdinalIgnoreCase);
+    
+    // Allergy detection
+    analysis.Allergies = ExtractAllergies(medicalHistory);
+    
+    // Surgery detection
+    analysis.PreviousSurgeries = ExtractSurgeries(medicalHistory);
+    
+    return analysis;
 }
 ```
 
 ---
 
-## 🔒 Security & Privacy
+## **Integration with Other Platform Components**
 
-### Emergency Data Protection
+### **1. User Management Integration**
+- **Seamless user-patient linking** during registration
+- **Automatic role assignment** when creating patient profile
+- **Single sign-on experience** across platform services
+- **Unified authentication** for all patient interactions
 
-```csharp
-public class BloodRequestSecurityService
-{
-    public string SanitizeContactInfo(string contactNumber)
-    {
-        // For public display, show limited contact info
-        if (string.IsNullOrEmpty(contactNumber) || contactNumber.Length < 4)
-            return "***-***-****";
-        
-        // Keep last 4 digits visible for verification
-        var lastFour = contactNumber.Length >= 4 
-            ? contactNumber.Substring(contactNumber.Length - 4) 
-            : contactNumber;
-        
-        return $"***-***-{lastFour}";
-    }
-    
-    public string MaskRequesterInfo(int requesterId)
-    {
-        // For privacy, don't expose requester identity publicly
-        return $"Emergency Request #{requesterId % 10000:0000}";
-    }
-    
-    public bool CanAccessRequesterDetails(int userId, BloodRequest request)
-    {
-        // Only allow access to requester details for:
-        // 1. The requester themselves
-        // 2. System administrators
-        // 3. Emergency response team members
-        // 4. Verified healthcare providers
-        
-        if (userId == request.RequesterId)
-            return true;
-        
-        if (_userService.IsAdmin(userId))
-            return true;
-        
-        if (_userService.IsEmergencyTeamMember(userId))
-            return true;
-        
-        if (_userService.IsVerifiedHealthcareProvider(userId))
-            return true;
-        
-        return false;
-    }
-}
-```
+### **2. Healthcare Services Integration**
+- **Consultation history tracking** from Consultation module
+- **Appointment scheduling** integration with Appointments module
+- **Medicine request processing** with Pharmacy module
+- **Mental health session management** with Mental Support module
+- **Sponsorship participation** with Donations module
 
-### Role-Based Access Control
+### **3. Analytics and Reporting Integration**
+- **Demographic data feeding** into health statistics
+- **Service utilization patterns** for resource planning
+- **Growth trend analysis** for platform expansion
+- **Outcome measurement** for quality improvement
 
-```csharp
-public class BloodBankAuthorizationHandler 
-    : AuthorizationHandler<BloodBankAccessRequirement>
-{
-    protected override Task HandleRequirementAsync(
-        AuthorizationHandlerContext context,
-        BloodBankAccessRequirement requirement)
-    {
-        var user = context.User;
-        var operation = requirement.Operation;
-        
-        // Public can view active requests
-        if (operation == "ViewActive" && user.Identity?.IsAuthenticated != true)
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-        
-        // Authenticated users can create requests
-        if (operation == "Create" && user.Identity?.IsAuthenticated == true)
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-        
-        // Admin/Manager/Doctor have full access
-        if (user.IsInRole("Admin") || user.IsInRole("Manager") || user.IsInRole("Doctor"))
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-        
-        // Patients can create and view their own requests
-        if (user.IsInRole("Patient") && operation != "Delete")
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-        
-        return Task.CompletedTask;
-    }
-}
-```
+### **4. Emergency Services Integration**
+- **Blood type availability** for emergency situations
+- **Critical medical information** for first responders
+- **Emergency contact integration** (future enhancement)
+- **Medical alert system** (future enhancement)
+
+### **5. NGO and Community Integration**
+- **Program participant tracking** for NGOs
+- **Community health needs assessment**
+- **Targeted service delivery** based on demographics
+- **Outreach program effectiveness measurement**
 
 ---
 
-## ⚡ Performance Optimization
+## **Performance Optimization**
 
-### Real-Time Notification System
+### **Database Optimization:**
+
+1. **Index Strategy:**
+```sql
+-- Patient retrieval optimization
+CREATE INDEX IX_Patients_UserId ON Patients(UserId);
+CREATE INDEX IX_Patients_NGOId ON Patients(NGOId);
+CREATE INDEX IX_Patients_BloodType ON Patients(BloodType);
+CREATE INDEX IX_Patients_Gender ON Patients(Gender);
+CREATE INDEX IX_Patients_DateOfBirth ON Patients(DateOfBirth);
+
+-- Search optimization
+CREATE INDEX IX_Patients_Name_Search ON Patients(PatientName);
+CREATE INDEX IX_Patients_MedicalHistory_Search ON Patients(MedicalHistory(255));
+```
+
+2. **Query Optimization:**
+   - **Eager loading** of related entities (User, NGO)
+   - **Selective field projection** to minimize data transfer
+   - **Pagination implementation** for large datasets
+   - **Compiled queries** for frequently executed operations
+
+3. **Caching Strategy:**
+   ```csharp
+   // Cache frequently accessed patient data
+   public async Task<PatientDto?> GetPatientByIdAsync(int id)
+   {
+       var cacheKey = $"patient_{id}";
+       
+       return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+       {
+           entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+           return await GetPatientFromDatabaseAsync(id);
+       });
+   }
+   ```
+
+### **Performance Targets:**
+- **Patient retrieval:** < 200ms for single patient
+- **List queries:** < 500ms for first page with filters
+- **Statistics generation:** < 1000ms for comprehensive stats
+- **Concurrent users:** 500+ simultaneous patient profile accesses
+- **Data export:** Efficient streaming for large datasets
+
+### **Scalability Considerations:**
+1. **Horizontal Scaling**
+   - Stateless service design
+   - Database read replicas for reporting queries
+   - Load-balanced API instances
+
+2. **Data Partitioning**
+   - Geographic partitioning for large-scale deployment
+   - Time-based archiving for historical data
+   - Separate databases for active vs. archived patients
+
+3. **Async Processing**
+   - Background statistics generation
+   - Batch data exports
+   - Delayed medical history analysis
+
+---
+
+## **Testing Strategy**
+
+### **Unit Tests:**
 
 ```csharp
-public class BloodRequestNotificationService
+[TestFixture]
+public class PatientServiceTests
 {
-    private readonly IHubContext<EmergencyHub> _hubContext;
-    private readonly IPushNotificationService _pushService;
+    private PatientService _patientService;
     
-    public async Task BroadcastBloodRequestAsync(BloodRequestDto request)
-    {
-        // 1. WebSocket broadcast for real-time dashboards
-        await _hubContext.Clients.All.SendAsync("NewBloodRequest", request);
-        
-        // 2. Push notifications to mobile apps
-        var emergencyMessage = new PushNotification
-        {
-            Title = $"URGENT: {request.BloodType} Blood Needed",
-            Body = $"{request.HospitalName} needs {request.BloodType} blood immediately",
-            Data = new { RequestId = request.Id, BloodType = request.BloodType },
-            Priority = request.UrgencyLevel == "Critical" ? "high" : "normal",
-            Ttl = 3600 // 1 hour time-to-live
-        };
-        
-        // Send to all users with compatible blood types
-        var compatibleUsers = await GetCompatibleUsersAsync(request.BloodType);
-        await _pushService.SendToUsersAsync(emergencyMessage, compatibleUsers);
-        
-        // 3. SMS alerts for critical cases
-        if (request.UrgencyLevel == "Critical")
-        {
-            await SendEmergencySmsAlertsAsync(request);
-        }
-        
-        // 4. Email notifications
-        await SendEmailNotificationsAsync(request);
-    }
-    
-    private async Task SendEmergencySmsAlertsAsync(BloodRequestDto request)
-    {
-        var nearbyDonors = await GetNearbyDonorsAsync(request.HospitalName, 50); // 50km radius
-        
-        foreach (var donor in nearbyDonors)
-        {
-            var sms = new SmsMessage
-            {
-                To = donor.PhoneNumber,
-                Message = $"EMERGENCY: {request.HospitalName} needs {request.BloodType} blood. " +
-                         $"Urgency: {request.UrgencyLevel}. " +
-                         $"Contact: {request.ContactNumber}"
-            };
-            
-            await _smsService.SendAsync(sms);
-        }
-    }
-}
-```
-
----
-
-## 🔗 Integration Points
-
-### With Hospital Emergency Systems
-
-```csharp
-public class HospitalIntegrationService
-{
-    public async Task<HospitalResponse> IntegrateWithHospitalAsync(BloodRequest request)
-    {
-        // Get hospital details
-        var hospital = await _hospitalService
-            .GetHospitalByNameAsync(request.HospitalName);
-        
-        if (hospital == null)
-            return new HospitalResponse { Success = false, Error = "Hospital not found" };
-        
-        // Create emergency ticket in hospital system
-        var emergencyTicket = new EmergencyTicket
-        {
-            TicketId = $"BLOOD-{request.Id:000000}",
-            BloodType = request.BloodType,
-            Urgency = request.UrgencyLevel,
-            Requester = await _userService.GetUserByIdAsync(request.RequesterId),
-            Hospital = hospital,
-            CreatedAt = DateTime.UtcNow
-        };
-        
-        // Submit to hospital emergency system
-        var hospitalResponse = await _hospitalClient
-            .CreateEmergencyTicketAsync(emergencyTicket);
-        
-        if (hospitalResponse.Success)
-        {
-            // Update blood request with hospital reference
-            await UpdateBloodRequestWithHospitalRefAsync(
-                request.Id, hospitalResponse.TicketNumber);
-            
-            // Notify hospital emergency department
-            await NotifyHospitalEmergencyDepartmentAsync(
-                hospital, request, hospitalResponse.TicketNumber);
-        }
-        
-        return hospitalResponse;
-    }
-}
-```
-
-### With Blood Donor Registry
-
-```csharp
-public class DonorRegistryIntegrationService
-{
-    public async Task<DonorMatchResult> FindPotentialDonorsAsync(BloodRequest request)
-    {
-        // Query donor registry for compatible donors
-        var registryQuery = new DonorRegistryQuery
-        {
-            BloodType = request.BloodType,
-            Location = request.HospitalName,
-            RadiusKm = 100, // Search within 100km radius
-            MinDonorScore = 50,
-            LastDonationBefore = DateTime.UtcNow.AddMonths(-3),
-            EmergencyPriority = request.UrgencyLevel == "Critical"
-        };
-        
-        var registryResponse = await _donorRegistryClient
-            .SearchDonorsAsync(registryQuery);
-        
-        // Process and rank donors
-        var rankedDonors = registryResponse.Donors
-            .OrderByDescending(d => d.CompatibilityScore)
-            .ThenBy(d => d.DistanceKm)
-            .ThenByDescending(d => d.AvailabilityScore)
-            .Take(20) // Top 20 potential donors
-            .ToList();
-        
-        // Create donor matches
-        var matches = rankedDonors.Select(donor => new DonorMatch
-        {
-            DonorId = donor.Id,
-            BloodType = donor.BloodType,
-            CompatibilityScore = donor.CompatibilityScore,
-            DistanceKm = donor.DistanceKm,
-            EstimatedTravelTime = CalculateTravelTime(donor.DistanceKm),
-            ContactInfo = await GetDonorContactInfoAsync(donor.Id),
-            WillingToDonate = await CheckDonorWillingnessAsync(donor.Id)
-        }).ToList();
-        
-        return new DonorMatchResult
-        {
-            RequestId = request.Id,
-            TotalMatches = matches.Count,
-            TopMatches = matches.Take(5).ToList(),
-            AllMatches = matches,
-            SearchRadiusKm = registryQuery.RadiusKm,
-            SearchTimestamp = DateTime.UtcNow
-        };
-    }
-}
-```
-
----
-
-## 🚨 Error Handling & Validation
-
-### Custom Exceptions
-
-```csharp
-public class BloodBankException : Exception
-{
-    public BloodBankException(string message) : base(message) { }
-}
-
-public class InvalidBloodTypeException : BloodBankException
-{
-    public InvalidBloodTypeException(string bloodType)
-        : base($"Invalid blood type: {bloodType}. Must be in format: A+, B-, O+, AB-, etc.") { }
-}
-
-public class EmergencyRequestLimitException : BloodBankException
-{
-    public EmergencyRequestLimitException(int userId)
-        : base($"User {userId} has reached the maximum number of emergency requests (3 per day)") { }
-}
-
-public class HospitalNotFoundException : BloodBankException
-{
-    public HospitalNotFoundException(string hospitalName)
-        : base($"Hospital '{hospitalName}' not found in the system") { }
-}
-
-public class DonorNotificationFailedException : BloodBankException
-{
-    public DonorNotificationFailedException(int requestId)
-        : base($"Failed to notify donors for blood request {requestId}") { }
-}
-```
-
-### Global Exception Handler
-
-```csharp
-public class BloodBankExceptionMiddleware
-{
-    public async Task InvokeAsync(HttpContext context)
-    {
-        try
-        {
-            await _next(context);
-        }
-        catch (InvalidBloodTypeException ex)
-        {
-            context.Response.StatusCode = 400;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "InvalidBloodType",
-                message = ex.Message,
-                validFormats = new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-" },
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (EmergencyRequestLimitException ex)
-        {
-            context.Response.StatusCode = 429; // Too Many Requests
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "RequestLimitExceeded",
-                message = ex.Message,
-                limit = 3,
-                period = "24 hours",
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (HospitalNotFoundException ex)
-        {
-            context.Response.StatusCode = 404;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "HospitalNotFound",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-    }
-}
-```
-
-### Validation Rules
-
-```csharp
-public class BloodRequestValidator : AbstractValidator<CreateBloodRequestDto>
-{
-    public BloodRequestValidator()
-    {
-        RuleFor(x => x.BloodType)
-            .NotEmpty().WithMessage("Blood type is required")
-            .Matches(@"^(A|B|AB|O)[+-]$")
-            .WithMessage("Blood type must be in format: A+, B-, AB+, O-, etc.");
-        
-        RuleFor(x => x.HospitalName)
-            .NotEmpty().WithMessage("Hospital name is required")
-            .Length(2, 100).WithMessage("Hospital name must be 2-100 characters")
-            .Must(BeValidHospitalName).WithMessage("Invalid hospital name format");
-        
-        RuleFor(x => x.ContactNumber)
-            .NotEmpty().WithMessage("Contact number is required")
-            .Matches(@"^\+?[\d\s\-\(\)]+$")
-            .WithMessage("Invalid phone number format")
-            .Length(5, 20).WithMessage("Contact number must be 5-20 characters");
-        
-        RuleFor(x => x.UrgencyLevel)
-            .Must(BeValidUrgencyLevel).WithMessage(
-                "Urgency level must be: Low, Medium, High, or Critical");
-        
-        RuleFor(x => x)
-            .MustAsync(async (dto, cancellation) => 
-                await IsValidEmergencyRequest(dto))
-            .WithMessage("Emergency request validation failed");
-    }
-    
-    private bool BeValidHospitalName(string hospitalName)
-    {
-        // Basic hospital name validation
-        return !string.IsNullOrWhiteSpace(hospitalName) &&
-               hospitalName.All(c => char.IsLetterOrDigit(c) || 
-                                     c == ' ' || c == '-' || c == '.' ||
-                                     c == ',' || c == '&');
-    }
-    
-    private bool BeValidUrgencyLevel(string urgencyLevel)
-    {
-        var validLevels = new[] { "Low", "Medium", "High", "Critical" };
-        return validLevels.Contains(urgencyLevel);
-    }
-    
-    private async Task<bool> IsValidEmergencyRequest(CreateBloodRequestDto dto)
-    {
-        // Check if this is a duplicate emergency request
-        var recentRequests = await GetRecentBloodRequestsAsync(dto.BloodType, 
-                                                              dto.HospitalName);
-        
-        // Don't allow identical requests within 1 hour
-        return !recentRequests.Any(r => 
-            (DateTime.UtcNow - r.CreatedAt).TotalHours < 1);
-    }
-}
-```
-
----
-
-## 📊 Analytics & Reporting
-
-### Blood Request Analytics
-
-```csharp
-public class BloodBankAnalyticsService
-{
-    public async Task<BloodRequestAnalytics> GetBloodRequestAnalyticsAsync(
-        DateTime startDate, DateTime endDate)
-    {
-        var requests = await _context.BloodRequests
-            .Where(r => r.CreatedAt >= startDate && r.CreatedAt <= endDate)
-            .ToListAsync();
-        
-        // Calculate metrics
-        var totalRequests = requests.Count;
-        var fulfilledRequests = requests.Count(r => r.IsFulfilled);
-        var avgResponseTime = requests
-            .Where(r => r.IsFulfilled)
-            .Select(r => (r.FulfilledAt - r.CreatedAt)?.TotalHours)
-            .Where(time => time.HasValue)
-            .DefaultIfEmpty(0)
-            .Average();
-        
-        var bloodTypeDistribution = requests
-            .GroupBy(r => r.BloodType)
-            .ToDictionary(g => g.Key, g => g.Count());
-        
-        var urgencyDistribution = requests
-            .GroupBy(r => r.UrgencyLevel)
-            .ToDictionary(g => g.Key, g => g.Count());
-        
-        var hospitalDistribution = requests
-            .GroupBy(r => r.HospitalName)
-            .OrderByDescending(g => g.Count())
-            .Take(10)
-            .ToDictionary(g => g.Key, g => g.Count());
-        
-        // Calculate fulfillment rates by blood type
-        var fulfillmentByBloodType = requests
-            .GroupBy(r => r.BloodType)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Count(r => r.IsFulfilled) > 0 
-                    ? (double)g.Count(r => r.IsFulfilled) / g.Count() * 100 
-                    : 0);
-        
-        return new BloodRequestAnalytics
-        {
-            Period = $"{startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}",
-            TotalRequests = totalRequests,
-            FulfilledRequests = fulfilledRequests,
-            FulfillmentRate = totalRequests > 0 
-                ? (double)fulfilledRequests / totalRequests * 100 
-                : 0,
-            AverageResponseTimeHours = Math.Round(avgResponseTime, 1),
-            BloodTypeDistribution = bloodTypeDistribution,
-            UrgencyDistribution = urgencyDistribution,
-            TopHospitals = hospitalDistribution,
-            FulfillmentByBloodType = fulfillmentByBloodType,
-            MostRequestedBloodType = bloodTypeDistribution
-                .OrderByDescending(kv => kv.Value)
-                .FirstOrDefault(),
-            CriticalRequestCount = requests.Count(r => r.UrgencyLevel == "Critical"),
-            
-            // Recommendations
-            Recommendations = GenerateRecommendations(
-                totalRequests, fulfillmentByBloodType, avgResponseTime)
-        };
-    }
-    
-    private List<string> GenerateRecommendations(
-        int totalRequests, 
-        Dictionary<string, double> fulfillmentByBloodType,
-        double avgResponseTime)
-    {
-        var recommendations = new List<string>();
-        
-        // Check for low-fulfillment blood types
-        var lowFulfillmentTypes = fulfillmentByBloodType
-            .Where(kv => kv.Value < 50 && kv.Value > 0)
-            .Select(kv => kv.Key)
-            .ToList();
-        
-        if (lowFulfillmentTypes.Any())
-        {
-            recommendations.Add(
-                $"Increase donor recruitment for blood types: {string.Join(", ", lowFulfillmentTypes)}");
-        }
-        
-        // Check response time
-        if (avgResponseTime > 24)
-        {
-            recommendations.Add(
-                "Optimize emergency response system to reduce average fulfillment time");
-        }
-        
-        // Check rare blood type availability
-        var rareTypes = new[] { "AB-", "B-", "O-" };
-        var missingRareTypes = rareTypes
-            .Where(t => !fulfillmentByBloodType.ContainsKey(t) || 
-                       fulfillmentByBloodType[t] == 0)
-            .ToList();
-        
-        if (missingRareTypes.Any())
-        {
-            recommendations.Add(
-                $"Establish emergency donor network for rare blood types: {string.Join(", ", missingRareTypes)}");
-        }
-        
-        return recommendations;
-    }
-}
-```
-
----
-
-## 📱 Emergency Response Features
-
-### Real-Time Emergency Dashboard
-
-```csharp
-public class EmergencyDashboardService
-{
-    public async Task<EmergencyDashboard> GetEmergencyDashboardAsync()
-    {
-        var activeRequests = await _context.BloodRequests
-            .Where(r => !r.IsFulfilled)
-            .OrderByDescending(r => r.CreatedAt)
-            .Take(50)
-            .ToListAsync();
-        
-        // Categorize by urgency
-        var criticalRequests = activeRequests
-            .Where(r => r.UrgencyLevel == "Critical")
-            .ToList();
-        
-        var highPriorityRequests = activeRequests
-            .Where(r => r.UrgencyLevel == "High")
-            .ToList();
-        
-        // Get donor availability
-        var availableDonors = await GetAvailableDonorsAsync();
-        
-        // Get hospital status
-        var hospitalStatus = await GetHospitalEmergencyStatusAsync();
-        
-        // Calculate response metrics
-        var avgResponseTime = await CalculateAverageResponseTimeAsync();
-        var fulfillmentRate = await CalculateFulfillmentRateAsync();
-        
-        return new EmergencyDashboard
-        {
-            Timestamp = DateTime.UtcNow,
-            ActiveRequestCount = activeRequests.Count,
-            CriticalRequestCount = criticalRequests.Count,
-            HighPriorityCount = highPriorityRequests.Count,
-            AvailableDonors = availableDonors.Count,
-            HospitalStatus = hospitalStatus,
-            AverageResponseTimeMinutes = avgResponseTime,
-            FulfillmentRate = fulfillmentRate,
-            ActiveRequestsByBloodType = activeRequests
-                .GroupBy(r => r.BloodType)
-                .ToDictionary(g => g.Key, g => g.Count()),
-            
-            // Critical alerts
-            CriticalAlerts = criticalRequests.Select(r => new CriticalAlert
-            {
-                RequestId = r.Id,
-                BloodType = r.BloodType,
-                Hospital = r.HospitalName,
-                AgeHours = (DateTime.UtcNow - r.CreatedAt).TotalHours,
-                Contact = r.ContactNumber,
-                DonorMatches = await FindDonorMatchesAsync(r)
-            }).ToList(),
-            
-            // Regional coverage
-            RegionalCoverage = await CalculateRegionalCoverageAsync(),
-            
-            // System status
-            SystemStatus = new EmergencySystemStatus
-            {
-                NotificationSystem = await CheckNotificationSystemAsync(),
-                DonorRegistry = await CheckDonorRegistryAsync(),
-                HospitalIntegration = await CheckHospitalIntegrationAsync(),
-                SmsGateway = await CheckSmsGatewayAsync()
-            }
-        };
-    }
-}
-```
-
----
-
-## ✅ Best Practices
-
-### For API Consumers:
-
-1. **Verify Blood Type:** Always validate blood type format before submission
-2. **Provide Accurate Contact:** Ensure contact information is current and reachable
-3. **Specify Urgency:** Use appropriate urgency levels (don't abuse Critical status)
-4. **Check Active Requests:** Review existing requests before creating duplicates
-5. **Respect Privacy:** Don't share sensitive requester information publicly
-
-### For Implementation:
-
-1. **Emergency Protocols:** Implement escalation procedures for Critical requests
-2. **Donor Privacy:** Protect donor information and contact details
-3. **Hospital Verification:** Validate hospital names against verified database
-4. **Rate Limiting:** Implement limits to prevent request abuse
-5. **Audit Trail:** Log all emergency actions for compliance and review
-
-### Security Best Practices:
-
-1. **Contact Obfuscation:** Display partial contact info for public requests
-2. **Requester Anonymity:** Protect requester identity in public listings
-3. **Input Sanitization:** Validate and sanitize all user inputs
-4. **Emergency Access:** Implement override procedures for life-critical situations
-5. **Compliance:** Follow medical emergency and data protection regulations
-
----
-
-## 🔮 Future Enhancements
-
-### Planned Features:
-
-#### 1. Advanced Donor Matching:
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/BloodBank/{id}/match-donors` | Find compatible donors |
-| GET | `/api/BloodBank/{id}/donor-matches` | Get matched donors |
-| POST | `/api/BloodBank/{id}/notify-donors` | Notify specific donors |
-| GET | `/api/BloodBank/donors/nearby` | Find nearby available donors |
-| POST | `/api/BloodBank/{id}/schedule-donation` | Schedule donation appointment |
-
-#### 2. Hospital Integration:
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/BloodBank/hospitals` | List verified hospitals |
-| POST | `/api/BloodBank/hospitals/verify` | Verify hospital credentials |
-| GET | `/api/BloodBank/{id}/hospital-status` | Get hospital emergency status |
-| POST | `/api/BloodBank/{id}/update-hospital` | Update hospital information |
-| GET | `/api/BloodBank/hospitals/coverage` | Get regional hospital coverage |
-
-#### 3. Emergency Management:
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/BloodBank/{id}/escalate` | Escalate request urgency |
-| GET | `/api/BloodBank/emergency/dashboard` | Get emergency dashboard |
-| POST | `/api/BloodBank/{id}/fulfill` | Mark request as fulfilled |
-| GET | `/api/BloodBank/emergency/stats` | Get emergency statistics |
-| POST | `/api/BloodBank/{id}/cancel` | Cancel emergency request |
-
-#### 4. Donor Features:
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/BloodBank/donors/register` | Register as blood donor |
-| GET | `/api/BloodBank/donors/profile` | Get donor profile |
-| POST | `/api/BloodBank/donors/availability` | Update donation availability |
-| GET | `/api/BloodBank/donors/history` | Get donation history |
-| POST | `/api/BloodBank/donors/notifications` | Manage notification preferences |
-
----
-
-## 🧪 Testing Strategy
-
-### Unit Tests:
-
-```csharp
-[TestClass]
-public class BloodBankServiceTests
-{
-    [TestMethod]
-    public async Task CreateRequestAsync_ValidData_CreatesRequest()
+    [Test]
+    public async Task CreatePatientAsync_ValidData_CreatesPatientAndUpdatesUserRole()
     {
         // Arrange
-        var mockContext = new Mock<ApplicationDbContext>();
-        var service = new BloodBankService(mockContext.Object);
-        
-        var dto = new CreateBloodRequestDto
+        var createDto = new CreatePatientDto
         {
+            PatientName = "Test Patient",
+            UserId = 1,
             BloodType = "O+",
-            HospitalName = "Test Hospital",
-            ContactNumber = "+1234567890",
-            UrgencyLevel = "High"
+            Gender = "Male"
         };
-        
-        var userId = 1;
         
         // Act
-        var result = await service.CreateRequestAsync(dto, userId);
+        var result = await _patientService.CreatePatientAsync(createDto);
         
         // Assert
-        Assert.IsNotNull(result);
+        Assert.NotNull(result);
+        Assert.AreEqual("Test Patient", result.PatientName);
         Assert.AreEqual("O+", result.BloodType);
-        Assert.AreEqual("Test Hospital", result.HospitalName);
-        Assert.AreEqual("High", result.UrgencyLevel);
+        // Verify user role was updated to "Patient"
     }
     
-    [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
-    public async Task CreateRequestAsync_InvalidBloodType_ThrowsException()
+    [Test]
+    public void CreatePatientAsync_InvalidBloodType_ThrowsArgumentException()
     {
         // Arrange
-        var mockContext = new Mock<ApplicationDbContext>();
-        var service = new BloodBankService(mockContext.Object);
-        
-        var dto = new CreateBloodRequestDto
+        var createDto = new CreatePatientDto
         {
-            BloodType = "InvalidType", // Invalid format
-            HospitalName = "Test Hospital",
-            ContactNumber = "+1234567890",
-            UrgencyLevel = "High"
+            PatientName = "Test Patient",
+            UserId = 1,
+            BloodType = "XYZ", // Invalid
+            Gender = "Male"
         };
-        
-        var userId = 1;
         
         // Act & Assert
-        await service.CreateRequestAsync(dto, userId);
-    }
-}
-```
-
-### Integration Tests:
-
-```csharp
-[TestClass]
-public class BloodBankControllerIntegrationTests : IntegrationTestBase
-{
-    [TestMethod]
-    public async Task GetActiveRequests_PublicAccess_ReturnsRequests()
-    {
-        // Arrange
-        var client = _factory.CreateClient();
-        
-        // Act
-        var response = await client.GetAsync("/api/BloodBank/active");
-        
-        // Assert
-        response.EnsureSuccessStatusCode();
-        var requests = await response.Content.ReadFromJsonAsync<List<BloodRequestDto>>();
-        Assert.IsNotNull(requests);
+        Assert.ThrowsAsync<ArgumentException>(() => 
+            _patientService.CreatePatientAsync(createDto));
     }
     
-    [TestMethod]
-    public async Task CreateRequest_AuthenticatedUser_CreatesRequest()
+    [Test]
+    public async Task GetPatientsByBloodTypeAsync_ValidType_ReturnsMatchingPatients()
     {
         // Arrange
-        var client = CreateAuthenticatedClient();
-        
-        var createDto = new CreateBloodRequestDto
-        {
-            BloodType = "A+",
-            HospitalName = "Integration Test Hospital",
-            ContactNumber = "+1-555-INT-TEST",
-            UrgencyLevel = "Medium"
-        };
+        var bloodType = "O+";
         
         // Act
-        var response = await client.PostAsJsonAsync("/api/BloodBank/request", createDto);
+        var patients = await _patientService.GetPatientsByBloodTypeAsync(bloodType);
         
         // Assert
-        response.EnsureSuccessStatusCode();
-        var request = await response.Content.ReadFromJsonAsync<BloodRequestDto>();
-        Assert.IsNotNull(request);
-        Assert.AreEqual("A+", request.BloodType);
-        Assert.AreEqual("Integration Test Hospital", request.HospitalName);
+        Assert.IsNotNull(patients);
+        Assert.IsTrue(patients.All(p => p.BloodType == bloodType));
     }
 }
 ```
 
-### Emergency Scenario Tests:
+### **Integration Tests:**
+
+1. **End-to-End Patient Workflow**
+   - Complete patient registration to profile management
+   - Medical history updates and retrieval
+   - Service integration (appointments, consultations)
+   - Data export and reporting
+
+2. **Security and Access Control Tests**
+   - Role-based access verification
+   - Patient data privacy enforcement
+   - Audit logging completeness
+   - Authentication requirement validation
+
+3. **Performance Tests**
+   - Load testing with concurrent patient registrations
+   - Search performance with large datasets
+   - Statistics generation under load
+   - Database query optimization verification
+
+### **Medical Data Validation Tests:**
 
 ```csharp
-[TestClass]
-public class BloodBankEmergencyTests
+[Test]
+public void AnalyzeMedicalHistory_ContainsDiabetes_DetectsChronicCondition()
 {
-    [TestMethod]
-    public async Task CriticalRequest_TriggersEmergencyProtocols()
-    {
-        // Arrange
-        var mockNotificationService = new Mock<IEmergencyNotificationService>();
-        var mockHospitalIntegration = new Mock<IHospitalIntegrationService>();
-        
-        var service = new BloodBankEmergencyService(
-            mockNotificationService.Object,
-            mockHospitalIntegration.Object);
-        
-        var criticalRequest = new BloodRequestDto
-        {
-            Id = 1,
-            BloodType = "O-",
-            HospitalName = "Emergency General Hospital",
-            UrgencyLevel = "Critical",
-            ContactNumber = "+1-555-EMERGENCY",
-            CreatedAt = DateTime.UtcNow
-        };
-        
-        // Act
-        await service.HandleCriticalRequestAsync(criticalRequest);
-        
-        // Assert
-        mockNotificationService.Verify(
-            ns => ns.SendEmergencyAlertsAsync(It.IsAny<BloodRequestDto>()),
-            Times.Once);
-        
-        mockHospitalIntegration.Verify(
-            hi => hi.NotifyEmergencyDepartmentAsync(It.IsAny<BloodRequestDto>()),
-            Times.Once);
-    }
+    // Arrange
+    var medicalHistory = "Patient has Type 2 diabetes since 2018";
+    var analyzer = new MedicalHistoryAnalyzer();
+    
+    // Act
+    var analysis = analyzer.Analyze(medicalHistory);
+    
+    // Assert
+    Assert.IsTrue(analysis.HasDiabetes);
+    Assert.IsTrue(analysis.HasChronicConditions);
+}
+
+[Test]
+public void ExtractAllergies_FromMedicalHistory_ReturnsAllergyList()
+{
+    // Arrange
+    var medicalHistory = "Allergies: Penicillin, Peanuts. No other known allergies.";
+    
+    // Act
+    var allergies = MedicalHistoryParser.ExtractAllergies(medicalHistory);
+    
+    // Assert
+    Assert.Contains("Penicillin", allergies);
+    Assert.Contains("Peanuts", allergies);
+    Assert.AreEqual(2, allergies.Count);
 }
 ```
 
 ---
 
-## 📞 Support & Documentation
+## **Usage Scenarios**
 
-### Getting Help:
+### **Scenario 1: New Patient Registration**
+**User Story:** "As a new user, I want to create my patient profile so I can access healthcare services on the platform."
 
-- **Emergency Support:** `emergency-blood@healthaid.com` (24/7)
-- **API Support:** `bloodbank-api@healthaid.com`
-- **Hospital Integration:** `hospital-integration@healthaid.com`
-- **Donor Support:** `donor-support@healthaid.com`
-- **Documentation:** `https://docs.healthaid.com/api/blood-bank`
-- **Emergency Hotline:** `+1-800-BLOOD-AID`
+**Steps:**
+1. User completes platform registration
+2. System prompts for patient profile creation
+3. User provides personal and medical information
+4. System validates blood type and other data
+5. Patient profile created and linked to user account
+6. User role updated to "Patient"
+7. Profile available for all healthcare services
 
-### Service Level Agreement (SLA):
+### **Scenario 2: Doctor Reviewing Patient Profile**
+**User Story:** "As a doctor, I need to review a patient's complete medical history before consultation."
 
-- **Availability:** 99.99% uptime for emergency endpoints
-- **Response Time:** < 100ms for critical request broadcasting
-- **Support Response:** < 5 minutes for emergency situations
-- **Notification Delivery:** < 30 seconds for critical alerts
+**Steps:**
+1. Doctor accesses patient list
+2. Filters or searches for specific patient
+3. Views comprehensive patient profile
+4. Reviews medical history and chronic conditions
+5. Checks previous consultations and treatments
+6. Notes allergies and contraindications
+7. Prepares for informed consultation
 
-### Emergency Protocols:
+### **Scenario 3: NGO Program Management**
+**User Story:** "As an NGO administrator, I need to manage all patients in our healthcare program."
 
-1. **Critical Request Escalation:** 
-   - Immediate notification to on-call emergency team
-   - Automated alerts to nearby registered donors
-   - Hospital emergency department notification
-   - Regional blood bank coordination
+**Steps:**
+1. NGO admin accesses patients by NGO endpoint
+2. Views all patients affiliated with their organization
+3. Reviews demographic statistics for program planning
+4. Identifies patients needing specific interventions
+5. Tracks healthcare service utilization
+6. Generates reports for funding and evaluation
+7. Updates patient information as needed
 
-2. **System Failover:**
-   - Redundant servers in multiple geographic regions
-   - SMS fallback for notification delivery
-   - Manual override procedures for system outages
-   - 24/7 technical support for emergency situations
+### **Scenario 4: Emergency Blood Matching**
+**User Story:** "As an emergency coordinator, I need to find patients with specific blood types urgently."
+
+**Steps:**
+1. Emergency situation identified requiring specific blood type
+2. Coordinator uses blood type filter endpoint
+3. Retrieves list of all patients with matching blood type
+4. Filters by location or availability (future enhancement)
+5. Contacts potential donors through secure system
+6. Coordinates emergency response based on available donors
+
+### **Scenario 5: Public Health Analytics**
+**User Story:** "As a public health official, I need demographic and health statistics for planning."
+
+**Steps:**
+1. Official accesses patient statistics endpoint
+2. Reviews gender, age, and blood type distributions
+3. Analyzes chronic condition prevalence
+4. Identifies healthcare service gaps
+5. Plans targeted health interventions
+6. Tracks new patient registrations for growth analysis
+7. Uses data for resource allocation and policy planning
 
 ---
 
-## 🔗 Related APIs
+## **Future Enhancement Roadmap**
 
-- **Emergency API:** General emergency response management
-- **Hospital API:** Hospital information and verification
-- **Donor API:** Blood donor registration and management
-- **Notification API:** Emergency notification delivery
-- **Location API:** Geographic and proximity services
-- **User API:** User authentication and profile management
+### **Phase 1: Enhanced Medical Data Management (Next 3 Months)**
+1. **Structured Medical History**
+   - Condition-specific data fields
+   - Medication tracking with dosage and frequency
+   - Allergy severity and reaction documentation
+   - Immunization history tracking
+
+2. **Family Medical History Module**
+   - Genetic condition tracking
+   - Hereditary risk assessment
+   - Family member health profiles (with consent)
+   - Genetic counseling integration
+
+3. **Advanced Search Capabilities**
+   - Medical condition-based filtering
+   - Medication interaction checking
+   - Symptom pattern recognition
+   - Treatment outcome tracking
+
+### **Phase 2: Patient Engagement Features (3-6 Months)**
+1. **Patient Portal Enhancement**
+   - Health dashboard with key metrics
+   - Appointment and medication reminders
+   - Health goal setting and tracking
+   - Educational content delivery
+
+2. **Wearable Device Integration**
+   - Vital sign monitoring (heart rate, blood pressure)
+   - Activity and sleep pattern tracking
+   - Health trend analysis and alerts
+   - Remote patient monitoring
+
+3. **Health Risk Assessment**
+   - Personalized risk scoring
+   - Preventive care recommendations
+   - Early intervention alerts
+   - Lifestyle modification guidance
+
+### **Phase 3: Advanced Analytics (6-12 Months)**
+1. **Predictive Health Analytics**
+   - Disease risk prediction models
+   - Hospitalization risk scoring
+   - Treatment outcome forecasting
+   - Readmission prevention
+
+2. **Population Health Management**
+   - Community health trend analysis
+   - Outbreak detection and tracking
+   - Healthcare resource optimization
+   - Public health intervention planning
+
+3. **Research Data Platform**
+   - Anonymized data sets for research
+   - Clinical trial participant matching
+   - Treatment effectiveness studies
+   - Healthcare outcome benchmarking
+
+### **Phase 4: Comprehensive Healthcare Ecosystem (12+ Months)**
+1. **Interoperability Standards**
+   - HL7 FHIR integration for data exchange
+   - Cross-institution patient record sharing
+   - International health data standards
+   - Blockchain-based health records
+
+2. **AI-Powered Health Assistant**
+   - Symptom-based condition prediction
+   - Medication adherence monitoring
+   - Personalized health recommendations
+   - Virtual health coaching
+
+3. **Global Health Network**
+   - Cross-border patient data sharing (with consent)
+   - International specialist consultations
+   - Global health initiative participation
+   - Humanitarian healthcare coordination
 
 ---
 
-## 📝 Changelog
+## **Compliance and Regulatory Framework**
 
-### v1.2.0 (Current)
+### **Healthcare Data Standards:**
 
-- Added blood type validation and compatibility checking
-- Enhanced emergency notification system
-- Added hospital verification integration
-- Improved security and privacy controls
-- Added analytics and reporting endpoints
+1. **Data Quality Standards**
+   - Standardized medical terminology (SNOMED CT, ICD-10)
+   - Consistent data entry formats
+   - Data validation and cleaning procedures
+   - Regular data quality audits
 
-### v1.1.0
+2. **Interoperability Compliance**
+   - Health data exchange standards
+   - API compatibility with other healthcare systems
+   - Data export in standard formats (CSV, JSON, XML)
+   - System integration documentation
 
-- Added urgency level prioritization
-- Enhanced donor matching algorithms
-- Added real-time WebSocket notifications
-- Improved error handling and validation
-- Added public API documentation
+3. **Clinical Documentation Standards**
+   - SOAP note format support
+   - Problem-oriented medical records
+   - Progress note templates
+   - Discharge summary standards
 
-### v1.0.0
+### **Privacy and Security Compliance:**
 
-- Initial release with basic blood request creation
-- Public access to active requests
-- Authentication for request creation
-- Basic filtering and sorting
-- Emergency contact information handling
+1. **International Standards**
+   - GDPR compliance for European patients
+   - HIPAA-equivalent protections
+   - ISO 27001 information security
+   - Local Palestinian healthcare regulations
 
-### Planned for v1.3.0:
+2. **Consent Management**
+   - Granular consent for different data types
+   - Consent expiration and renewal
+   - Emergency access protocols
+   - Minor and dependent consent handling
 
-- Advanced donor compatibility matching
-- Real-time donor location tracking
-- Hospital emergency system integration
-- Bulk emergency notification system
-- Advanced analytics and predictive modeling
-- Mobile app push notification support
+3. **Data Governance**
+   - Data retention and deletion policies
+   - Data access audit trails
+   - Breach notification procedures
+   - Data protection impact assessments
 
+### **Ethical Considerations:**
 
-⚠️ **Emergency Notice:** This API is part of a life-critical emergency response system. Use responsibly and only for legitimate medical emergencies. Abuse of this system may result in legal action and permanent suspension of access.
+1. **Patient Autonomy**
+   - Control over personal health information
+   - Right to access and correct data
+   - Opt-out options for data sharing
+   - Transparent data usage policies
+
+2. **Health Equity**
+   - Accessibility for all demographic groups
+   - Language and literacy considerations
+   - Disability access accommodations
+   - Cultural sensitivity in healthcare delivery
+
+3. **Community Benefit**
+   - Public health data contribution (anonymized)
+   - Healthcare resource optimization
+   - Emergency response coordination
+   - Health education and promotion
+
+---
+
+## **Support and Maintenance Procedures**
+
+### **Technical Support:**
+
+1. **API Documentation**
+   - Swagger/OpenAPI documentation at `/swagger/patients`
+   - Interactive testing interface
+   - Code samples for common integrations
+   - Error handling guidance
+
+2. **Integration Support**
+   - Healthcare system integration guides
+   - Data migration assistance
+   - API version management
+   - Third-party system compatibility
+
+3. **Troubleshooting Resources**
+   - Common issue resolution guides
+   - Performance optimization tips
+   - Database connectivity troubleshooting
+   - Security configuration guidance
+
+### **System Maintenance:**
+
+1. **Regular Updates**
+   - Security patch deployment
+   - Performance optimization releases
+   - Feature enhancements
+   - Bug fixes and stability improvements
+
+2. **Data Management**
+   - Regular database backups
+   - Data archiving strategies
+   - Data migration procedures
+   - Disaster recovery planning
+
+3. **Monitoring and Alerting**
+   - System performance monitoring
+   - Error rate tracking and alerting
+   - Usage pattern analysis
+   - Security incident detection
+
+### **User Support:**
+
+1. **Patient Support**
+   - Profile management assistance
+   - Data privacy inquiries
+   - Account access issues
+   - Feature usage guidance
+
+2. **Healthcare Provider Support**
+   - Patient data access training
+   - Reporting tool usage
+   - Integration with clinical workflows
+   - Data entry best practices
+
+3. **Administrator Training**
+   - System configuration training
+   - User management procedures
+   - Reporting and analytics training
+   - Security and compliance training
+
+---
+
+## **Conclusion**
+
+The Patients Management System forms the foundational layer of the HealthPal platform, serving as the central repository for all patient-related data and the integration point for all healthcare services. By providing comprehensive patient profile management, robust data security, and extensive integration capabilities, this system enables:
+
+### **Key Achievements:**
+1. **Unified Patient Records** - Centralized health information across all services
+2. **Secure Data Management** - Robust privacy controls and access management
+3. **Comprehensive Analytics** - Demographic and health statistics for informed decision-making
+4. **Seamless Integration** - Connection point for all platform healthcare services
+5. **Scalable Architecture** - Support for growing patient populations and service expansion
+
+### **Impact on Palestinian Healthcare:**
+1. **Improved Care Coordination** - Better information sharing among healthcare providers
+2. **Enhanced Patient Safety** - Comprehensive medical history access for informed treatment
+3. **Efficient Resource Allocation** - Data-driven planning for healthcare services
+4. **Health Equity Promotion** - Accessible healthcare for all demographic groups
+5. **Public Health Advancement** - Aggregated data for community health planning
+
+This implementation demonstrates our commitment to building a patient-centered healthcare platform that respects privacy, promotes health equity, and leverages technology to improve healthcare outcomes in Palestine.
+
+---
+
+**Development by:** Sara Samara
