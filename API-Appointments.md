@@ -774,8 +774,3 @@ For API support:
 - 📖 Documentation: https://docs.healthaid.com/api/appointments
 - 🐛 Issues: https://github.com/healthaid/api/issues
 
----
-
-**Last Updated:** January 15, 2024  
-**API Version:** v1.3.0  
-**Maintainer:** HealthAid API Team
