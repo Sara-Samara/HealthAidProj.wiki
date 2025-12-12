@@ -293,7 +293,8 @@ Popular guides are ordered by highest view count and then like count.
 
 
 
-```{
+```
+{
 "title": "Healthy Eating Tips",
 "category": "Nutrition",
 "content": "Eating healthy involves...",
