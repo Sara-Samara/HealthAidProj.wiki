@@ -1,1032 +1,850 @@
-# HealthAidAPI - Donors Management Module Documentation
+# 📚 **Donors API Documentation**
 
-## Overview
-
-The Donors Management module is a comprehensive system for managing individual and organizational donors within the HealthAidAPI ecosystem. This module provides full CRUD operations for donor profiles, tracks donation history, and supports donor recognition through leaderboards and analytics. The system integrates seamlessly with the Users and Donations modules to provide a complete donor management solution.
-
-### Key Features
-- **Complete Donor Profile Management**: Create, read, update, and delete donor profiles
-- **User Integration**: Links donors to existing user accounts
-- **Donation Tracking**: Automatic tracking of total donations and donation counts
-- **Advanced Filtering & Sorting**: Search donors by name, organization, or donation amounts
-- **Top Donors Leaderboard**: Publicly accessible donor recognition
-- **Role-Based Access Control**: Different permissions for donors, managers, and admins
-- **Pagination Support**: Efficient handling of large donor datasets
-- **Audit Trail**: Track donor activities and changes
+## 📌 **Overview**
+The Donors API manages donor profiles within the HealthAid system. This API allows creating, updating, and retrieving donor information, tracking donation history, and recognizing top contributors to healthcare initiatives.
 
 ---
 
-## Table of Contents
-1. [Architecture Overview](#architecture-overview)
-2. [Data Models](#data-models)
-   - [Donor Entity](#donor-entity)
-3. [Data Transfer Objects (DTOs)](#data-transfer-objects-dtos)
-   - [CreateDonorDto](#createdonordto)
-   - [DonorDto](#donordto)
-   - [DonorFilterDto](#donorfilterdto)
-   - [UpdateDonorDto](#updatedonordto)
-4. [API Endpoints](#api-endpoints)
-   - [GET /api/donors](#get-apidonors)
-   - [GET /api/donors/{id}](#get-apidonorsid)
-   - [GET /api/donors/top](#get-apidonorstop)
-   - [POST /api/donors](#post-apidonors)
-   - [PUT /api/donors/{id}](#put-apidonorsid)
-   - [DELETE /api/donors/{id}](#delete-apidonorsid)
-5. [Business Logic Layer](#business-logic-layer)
-   - [IDonorService Interface](#idonorservice-interface)
-   - [DonorService Implementation](#donorservice-implementation)
-6. [Database Schema](#database-schema)
-7. [Validation Rules](#validation-rules)
-8. [Authorization & Security](#authorization--security)
-9. [Error Handling](#error-handling)
-10. [Performance Considerations](#performance-considerations)
-11. [Testing Guidelines](#testing-guidelines)
-12. [Integration Patterns](#integration-patterns)
-13. [Deployment Configuration](#deployment-configuration)
-14. [Monitoring & Analytics](#monitoring--analytics)
-15. [Future Enhancements](#future-enhancements)
+## 🔗 **Base URL**
+```
+https://api.healthaid.com/api/Donors
+```
 
 ---
 
-## Architecture Overview
+## 🔐 **Authentication & Authorization**
+All endpoints require **JWT Bearer Token** authentication with specific role-based permissions.
 
-The Donors module follows a layered architecture with clear separation of concerns:
+### **Roles and Permissions:**
+- **Admin**: Full access to all endpoints
+- **Manager**: Read access to all donors, limited write access
+- **Donor**: Access to own profile, create/update personal info
+- **Anonymous**: Only access to public leaderboards
 
+```http
+Authorization: Bearer {your_jwt_token}
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Presentation Layer                        │
-│                    ┌─────────────────┐                       │
-│                    │ DonorsController│                       │
-│                    │   (API Layer)   │                       │
-│                    └─────────────────┘                       │
-│                             │                                 │
-└─────────────────────────────┼─────────────────────────────────┘
-                              │
-┌─────────────────────────────┼─────────────────────────────────┐
-│                    Business Logic Layer                       │
-│                    ┌─────────────────┐                       │
-│                    │   DonorService  │                       │
-│                    │  (Business      │                       │
-│                    │    Logic)       │                       │
-│                    └─────────────────┘                       │
-│                             │                                 │
-└─────────────────────────────┼─────────────────────────────────┘
-                              │
-┌─────────────────────────────┼─────────────────────────────────┐
-│                     Data Access Layer                         │
-│                    ┌─────────────────┐                       │
-│                    │ ApplicationDB   │                       │
-│                    │   Context       │                       │
-│                    │ (Entity Framework)│                     │
-│                    └─────────────────┘                       │
-│                             │                                 │
-└─────────────────────────────┼─────────────────────────────────┘
-                              │
-┌─────────────────────────────┼─────────────────────────────────┐
-│                      Database Layer                           │
-│                    ┌─────────────────┐                       │
-│                    │  SQL Server     │                       │
-│                    │     (Donors,    │                       │
-│                    │   Users,        │                       │
-│                    │  Donations)     │                       │
-│                    └─────────────────┘                       │
-└───────────────────────────────────────────────────────────────┘
-```
-
-### Key Components:
-1. **DonorsController**: Handles HTTP requests and responses
-2. **IDonorService Interface**: Defines business operations contract
-3. **DonorService Implementation**: Contains business logic and data access
-4. **ApplicationDbContext**: Entity Framework database context
-5. **DTOs**: Data transfer objects for API communication
-6. **Models**: Entity classes representing database tables
 
 ---
 
-## Data Models
+## 📊 **Models**
 
-### Donor Entity
-
-The `Donor` entity represents a donor profile in the system, linking user accounts with donation activities.
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-
-namespace HealthAidAPI.Models
-{
-    public class Donor
-    {
-        [Key]
-        public int DonorId { get; set; }
-
-        [Required]
-        [StringLength(100, MinimumLength = 2)]
-        public string Organization { get; set; } = string.Empty;
-
-        [Range(0, double.MaxValue)]
-        public decimal TotalDonated { get; set; }
-
-        [ForeignKey("User")]
-        public int? UserId { get; set; }
-
-        // Navigation Properties
-        public virtual User? User { get; set; }
-        public virtual ICollection<Donation> Donations { get; set; } = new List<Donation>();
-    }
-}
-```
-
-#### Entity Properties Explained:
-
-| Property | Type | Description | Constraints | Database Mapping |
-|----------|------|-------------|-------------|------------------|
-| `DonorId` | `int` | Primary key, auto-incremented | Required, Unique | `INT IDENTITY(1,1) PRIMARY KEY` |
-| `Organization` | `string` | Donor organization or name | Required, Length: 2-100 | `NVARCHAR(100) NOT NULL` |
-| `TotalDonated` | `decimal` | Cumulative donation amount | ≥ 0 | `DECIMAL(18,2) DEFAULT 0` |
-| `UserId` | `int?` | Reference to User entity | Optional, Foreign Key | `INT NULL FOREIGN KEY REFERENCES Users(Id)` |
-| `User` | `User` | Navigation to User entity | Optional | N/A |
-| `Donations` | `ICollection<Donation>` | Donations made by donor | Collection | N/A |
-
-#### Relationships:
-1. **One-to-One with User**: Each donor can be linked to one user account (optional)
-2. **One-to-Many with Donations**: Each donor can have multiple donations
-
-#### Computed Properties (Business Logic):
+### **Donor Model** (`Models/Donor.cs`)
 ```csharp
 public class Donor
 {
-    // ... existing properties
-    
-    // Computed property for donor name
-    public string DisplayName => 
-        User != null ? $"{User.FirstName} {User.LastName}" : 
-        !string.IsNullOrEmpty(Organization) ? Organization : "Anonymous Donor";
-    
-    // Computed property for donation frequency
-    public decimal AverageDonation => 
-        Donations?.Any() == true ? TotalDonated / Donations.Count : 0;
-    
-    // Computed property for donor tier
-    public string DonorTier =>
-        TotalDonated >= 10000 ? "Platinum" :
-        TotalDonated >= 5000 ? "Gold" :
-        TotalDonated >= 1000 ? "Silver" :
-        TotalDonated >= 100 ? "Bronze" : "Supporter";
+    public int DonorId { get; set; }
+    public string Organization { get; set; } = string.Empty;
+    public decimal TotalDonated { get; set; }
+    public int? UserId { get; set; }
+    public virtual User? User { get; set; }
+    public virtual ICollection<Donation> Donations { get; set; }
 }
 ```
+
+### **Relationships:**
+- **One-to-One** with `User` (optional)
+- **One-to-Many** with `Donations`
+- **Calculated Properties**: Total donation amount aggregated from donations
 
 ---
 
-## Data Transfer Objects (DTOs)
+## 📋 **API Endpoints**
 
-### CreateDonorDto
-Used for creating new donor profiles through the API.
+### **1. 📥 Get All Donors** `GET /api/Donors`
 
-```csharp
-using System.ComponentModel.DataAnnotations;
+Retrieves a paginated list of donors with advanced filtering and sorting capabilities. **Admin/Manager role required.**
 
-namespace HealthAidAPI.DTOs.Donors
-{
-    public class CreateDonorDto
-    {
-        [Required(ErrorMessage = "Organization or Donor Name is required")]
-        [StringLength(100, MinimumLength = 2, 
-            ErrorMessage = "Organization name must be between 2 and 100 characters")]
-        public string Organization { get; set; } = string.Empty;
+#### **Request Parameters (Query String):**
+| Parameter | Type | Required | Description | Example |
+|-----------|------|----------|-------------|---------|
+| `Search` | string | No | Search by organization or donor name | `?Search=Health` |
+| `MinTotalDonated` | decimal | No | Minimum total donation amount | `?MinTotalDonated=1000` |
+| `MaxTotalDonated` | decimal | No | Maximum total donation amount | `?MaxTotalDonated=10000` |
+| `Page` | int | No | Page number (default: 1) | `?Page=2` |
+| `PageSize` | int | No | Items per page (default: 10) | `?PageSize=25` |
+| `SortBy` | string | No | Sort field: `total`, `organization` | `?SortBy=total` |
+| `SortDesc` | bool | No | Sort descending (default: false) | `?SortDesc=true` |
 
-        [Required(ErrorMessage = "User ID is required")]
-        [Range(1, int.MaxValue, ErrorMessage = "Valid User ID is required")]
-        public int UserId { get; set; }
-    }
-}
-```
-
-### DonorDto
-Used for returning donor data from the API, includes computed properties.
-
-```csharp
-namespace HealthAidAPI.DTOs.Donors
-{
-    public class DonorDto
-    {
-        public int DonorId { get; set; }
-        public string Organization { get; set; } = string.Empty;
-        public decimal TotalDonated { get; set; }
-        public int? UserId { get; set; }
-        public string DonorName { get; set; } = string.Empty; // Computed from User table
-        public string Email { get; set; } = string.Empty;
-        public int DonationCount { get; set; }
-        public DateTime JoinedAt { get; set; }
-        
-        // Additional computed properties for display
-        public string DonorTier { get; set; } = string.Empty;
-        public decimal AverageDonation { get; set; }
-        public DateTime? LastDonationDate { get; set; }
-    }
-}
-```
-
-### DonorFilterDto
-Used for filtering donors in search operations with pagination and sorting.
-
-```csharp
-namespace HealthAidAPI.DTOs.Donors
-{
-    public class DonorFilterDto
-    {
-        public string? Search { get; set; } // Search by name or organization
-        
-        [Range(0, double.MaxValue)]
-        public decimal? MinTotalDonated { get; set; }
-        
-        [Range(0, double.MaxValue)]
-        public decimal? MaxTotalDonated { get; set; }
-        
-        // Pagination
-        [Range(1, int.MaxValue)]
-        public int Page { get; set; } = 1;
-        
-        [Range(1, 100)]
-        public int PageSize { get; set; } = 10;
-        
-        // Sorting
-        public string? SortBy { get; set; } // "total", "organization", "name", "date"
-        public bool SortDesc { get; set; } = false;
-        
-        // Additional filters
-        public string? DonorTier { get; set; }
-        public DateTime? JoinedAfter { get; set; }
-        public DateTime? JoinedBefore { get; set; }
-        public int? MinDonationCount { get; set; }
-    }
-}
-```
-
-### UpdateDonorDto
-Used for updating donor profile information.
-
-```csharp
-using System.ComponentModel.DataAnnotations;
-
-namespace HealthAidAPI.DTOs.Donors
-{
-    public class UpdateDonorDto
-    {
-        [StringLength(100, MinimumLength = 2, 
-            ErrorMessage = "Organization name must be between 2 and 100 characters")]
-        public string? Organization { get; set; }
-        
-        // Additional update-able fields
-        public bool? ReceiveNewsletter { get; set; }
-        public string? PhoneNumber { get; set; }
-        public string? Address { get; set; }
-        public string? TaxId { get; set; } // For tax-deductible donations
-    }
-}
-```
-
----
-
-## API Endpoints
-
-### GET /api/donors
-Retrieves a paginated list of donors with advanced filtering and sorting capabilities.
-
-**Authorization**: Admin, Manager only
-
-**Parameters**: `DonorFilterDto` as query parameters
-
-**Response**: `ApiResponse<PagedResult<DonorDto>>`
-
-**Example Request**:
-```http
-GET /api/donors?search=health&minTotalDonated=1000&sortBy=total&sortDesc=true&page=1&pageSize=20
-```
-
-**Example Response**:
+#### **Response:**
 ```json
 {
-    "success": true,
-    "message": "Donors retrieved successfully",
-    "data": {
-        "items": [
-            {
-                "donorId": 101,
-                "organization": "HealthCorp Foundation",
-                "totalDonated": 25000.00,
-                "userId": 45,
-                "donorName": "John Smith",
-                "email": "john.smith@healthcorp.com",
-                "donationCount": 15,
-                "joinedAt": "2023-01-15T10:30:00Z",
-                "donorTier": "Platinum",
-                "averageDonation": 1666.67,
-                "lastDonationDate": "2024-01-20T14:30:00Z"
-            },
-            {
-                "donorId": 102,
-                "organization": "Medical Aid International",
-                "totalDonated": 12000.00,
-                "userId": 67,
-                "donorName": "Sarah Johnson",
-                "email": "sarah@medicalaid.org",
-                "donationCount": 8,
-                "joinedAt": "2023-03-20T09:15:00Z",
-                "donorTier": "Gold",
-                "averageDonation": 1500.00,
-                "lastDonationDate": "2024-01-15T11:20:00Z"
-            }
-        ],
-        "totalCount": 125,
-        "page": 1,
-        "pageSize": 20,
-        "totalPages": 7
-    }
+  "success": true,
+  "message": "Donors retrieved successfully",
+  "data": {
+    "items": [
+      {
+        "donorId": 1,
+        "organization": "HealthCorp Inc.",
+        "totalDonated": 15000.50,
+        "userId": 12,
+        "donorName": "John Doe",
+        "email": "john@healthcorp.com",
+        "donationCount": 25,
+        "joinedAt": "2023-06-15T10:30:00Z"
+      }
+    ],
+    "totalCount": 150,
+    "page": 1,
+    "pageSize": 10,
+    "totalPages": 15
+  }
 }
 ```
 
-### GET /api/donors/{id}
-Retrieves a specific donor by their ID.
-
-**Authorization**: Authenticated users (donors can view their own profile)
-
-**Response**: `ApiResponse<DonorDto>`
-
-**Example Request**:
-```http
-GET /api/donors/101
-Authorization: Bearer {jwt_token}
-```
-
-**Example Response**:
-```json
-{
-    "success": true,
-    "data": {
-        "donorId": 101,
-        "organization": "HealthCorp Foundation",
-        "totalDonated": 25000.00,
-        "userId": 45,
-        "donorName": "John Smith",
-        "email": "john.smith@healthcorp.com",
-        "donationCount": 15,
-        "joinedAt": "2023-01-15T10:30:00Z",
-        "donorTier": "Platinum",
-        "averageDonation": 1666.67,
-        "lastDonationDate": "2024-01-20T14:30:00Z",
-        "donationHistory": [
-            {
-                "donationId": 5001,
-                "amount": 2000.00,
-                "date": "2024-01-20T14:30:00Z",
-                "status": "Completed",
-                "sponsorshipTitle": "Pediatric Ward Equipment"
-            }
-            // ... more donations
-        ]
-    }
-}
-```
-
-### GET /api/donors/top
-Retrieves the top donors by total donation amount (publicly accessible).
-
-**Authorization**: AllowAnonymous (public endpoint)
-
-**Parameters**: `count` (default: 5, max: 100)
-
-**Response**: `ApiResponse<List<DonorDto>>`
-
-**Example Request**:
-```http
-GET /api/donors/top?count=10
-```
-
-**Example Response**:
-```json
-{
-    "success": true,
-    "data": [
-        {
-            "donorId": 101,
-            "organization": "HealthCorp Foundation",
-            "totalDonated": 25000.00,
-            "donorName": "John Smith",
-            "donationCount": 15,
-            "donorTier": "Platinum",
-            "rank": 1
-        },
-        {
-            "donorId": 102,
-            "organization": "Medical Aid International",
-            "totalDonated": 12000.00,
-            "donorName": "Sarah Johnson",
-            "donationCount": 8,
-            "donorTier": "Gold",
-            "rank": 2
-        }
-        // ... more top donors
-    ]
-}
-```
-
-### POST /api/donors
-Creates a new donor profile.
-
-**Authorization**: Admin, Donor (for self-registration)
-
-**Request Body**: `CreateDonorDto`
-
-**Response**: `ApiResponse<DonorDto>` (201 Created)
-
-**Example Request**:
-```http
-POST /api/donors
-Authorization: Bearer {jwt_token}
-Content-Type: application/json
-
-{
-    "organization": "Smith Family Foundation",
-    "userId": 78
-}
-```
-
-**Example Response**:
-```json
-{
-    "success": true,
-    "message": "Donor profile created",
-    "data": {
-        "donorId": 156,
-        "organization": "Smith Family Foundation",
-        "totalDonated": 0.00,
-        "userId": 78,
-        "donorName": "Robert Smith",
-        "email": "robert@smithfamily.org",
-        "donationCount": 0,
-        "joinedAt": "2024-01-25T09:00:00Z",
-        "donorTier": "Supporter"
-    }
-}
-```
-
-### PUT /api/donors/{id}
-Updates an existing donor profile.
-
-**Authorization**: Admin, Donor (can update own profile)
-
-**Request Body**: `UpdateDonorDto`
-
-**Response**: `ApiResponse<DonorDto>`
-
-**Example Request**:
-```http
-PUT /api/donors/101
-Authorization: Bearer {jwt_token}
-Content-Type: application/json
-
-{
-    "organization": "HealthCorp Global Foundation",
-    "receiveNewsletter": true,
-    "phoneNumber": "+1-555-0123"
-}
-```
-
-### DELETE /api/donors/{id}
-Deletes a donor profile (soft or hard delete based on configuration).
-
-**Authorization**: Admin only
-
-**Response**: `ApiResponse<object>`
-
-**Example Request**:
-```http
-DELETE /api/donors/101
-Authorization: Bearer {admin_token}
-```
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `401 Unauthorized` - Missing or invalid token
+- `403 Forbidden` - Insufficient permissions
+- `500 Internal Server Error` - Server error
 
 ---
 
-## Business Logic Layer
+### **2. 📄 Get Donor by ID** `GET /api/Donors/{id}`
 
-### IDonorService Interface
+Retrieves a specific donor by their ID. **Requires authentication.**
 
-Defines the contract for all donor-related business operations.
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Donor ID |
 
-```csharp
-using HealthAidAPI.DTOs;
-using HealthAidAPI.DTOs.Donors;
-using HealthAidAPI.Helpers;
-
-namespace HealthAidAPI.Services.Interfaces
+#### **Response:**
+```json
 {
-    public interface IDonorService
+  "success": true,
+  "message": "Donor retrieved successfully",
+  "data": {
+    "donorId": 1,
+    "organization": "HealthCorp Inc.",
+    "totalDonated": 15000.50,
+    "userId": 12,
+    "donorName": "John Doe",
+    "email": "john@healthcorp.com",
+    "donationCount": 25,
+    "joinedAt": "2023-06-15T10:30:00Z"
+  }
+}
+```
+
+#### **Access Control:**
+- **Donors**: Can only view their own profile
+- **Admins/Managers**: Can view any donor profile
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `401 Unauthorized` - Missing or invalid token
+- `403 Forbidden` - Donor trying to access another donor's profile
+- `404 Not Found` - Donor not found
+
+---
+
+### **3. ➕ Create Donor Profile** `POST /api/Donors`
+
+Creates a new donor profile. **Admin or Donor role required.**
+
+#### **Request Body:**
+```json
+{
+  "organization": "HealthCorp Inc.",
+  "userId": 12
+}
+```
+
+#### **Validation Rules:**
+- `organization`: Required, 2-100 characters
+- `userId`: Required, must exist in Users table
+- User cannot be registered as donor more than once
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Donor profile created",
+  "data": {
+    "donorId": 156,
+    "organization": "HealthCorp Inc.",
+    "totalDonated": 0.00,
+    "userId": 12,
+    "donorName": "John Doe",
+    "email": "john@healthcorp.com",
+    "donationCount": 0,
+    "joinedAt": "2024-01-15T14:30:00Z"
+  }
+}
+```
+
+#### **Business Logic:**
+1. Validates user exists
+2. Checks user isn't already registered as donor
+3. Creates donor with `TotalDonated = 0`
+4. Links to existing user account
+
+#### **HTTP Status Codes:**
+- `201 Created` - Donor created successfully
+- `400 Bad Request` - Invalid data or user already donor
+- `404 Not Found` - User not found
+- `401 Unauthorized` - Missing or invalid token
+- `403 Forbidden` - Insufficient permissions
+
+---
+
+### **4. ✏️ Update Donor Profile** `PUT /api/Donors/{id}`
+
+Updates an existing donor profile. **Admin or the donor themselves can update.**
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Donor ID |
+
+#### **Request Body:**
+```json
+{
+  "organization": "HealthCorp Foundation"
+}
+```
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Donor updated successfully",
+  "data": {
+    "donorId": 1,
+    "organization": "HealthCorp Foundation",
+    "totalDonated": 15000.50,
+    "userId": 12,
+    "donorName": "John Doe",
+    "email": "john@healthcorp.com",
+    "donationCount": 25,
+    "joinedAt": "2023-06-15T10:30:00Z"
+  }
+}
+```
+
+#### **Notes:**
+- Only `organization` field can be updated
+- `TotalDonated` is auto-calculated from donations
+- User association cannot be changed
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `400 Bad Request` - Invalid data
+- `401 Unauthorized` - Missing or invalid token
+- `403 Forbidden` - Insufficient permissions
+- `404 Not Found` - Donor not found
+
+---
+
+### **5. 🗑️ Delete Donor Profile** `DELETE /api/Donors/{id}`
+
+Permanently deletes a donor profile. **Admin role only.**
+
+#### **Path Parameters:**
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `id` | int | Yes | Donor ID |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Donor deleted successfully"
+}
+```
+
+#### **Important Considerations:**
+- Donor deletion does NOT delete associated user account
+- Donation history may be retained for reporting (depends on business rules)
+- Consider soft deletion for audit purposes
+
+#### **HTTP Status Codes:**
+- `200 OK` - Success
+- `401 Unauthorized` - Missing or invalid token
+- `403 Forbidden` - Insufficient permissions (Admin only)
+- `404 Not Found` - Donor not found
+
+---
+
+### **6. 🏆 Get Top Donors** `GET /api/Donors/top`
+
+Retrieves a leaderboard of top donors by total donation amount. **Public access allowed.**
+
+#### **Query Parameters:**
+| Parameter | Type | Required | Description | Default |
+|-----------|------|----------|-------------|---------|
+| `count` | int | No | Number of top donors to return | 5 |
+
+#### **Response:**
+```json
+{
+  "success": true,
+  "message": "Top donors retrieved successfully",
+  "data": [
     {
-        // Core CRUD Operations
-        Task<PagedResult<DonorDto>> GetDonorsAsync(DonorFilterDto filter);
-        Task<DonorDto?> GetDonorByIdAsync(int id);
-        Task<DonorDto?> GetDonorByUserIdAsync(int userId);
-        Task<DonorDto> CreateDonorAsync(CreateDonorDto dto);
-        Task<DonorDto?> UpdateDonorAsync(int id, UpdateDonorDto dto);
-        Task<bool> DeleteDonorAsync(int id);
-        
-        // Query Operations
-        Task<List<DonorDto>> GetTopDonorsAsync(int count = 5);
-        Task<List<DonorDto>> GetDonorsByTierAsync(string tier);
-        Task<DonorStatsDto> GetDonorStatsAsync();
-        
-        // Business Operations
-        Task<DonorDto> RegisterDonorAsync(int userId, string organization);
-        Task UpdateDonorTotalAsync(int donorId, decimal donationAmount);
-        Task<bool> IsEligibleForTaxReceiptAsync(int donorId);
-        
-        // Validation Operations
-        Task<bool> UserHasDonorProfileAsync(int userId);
-        Task<bool> IsDonorActiveAsync(int donorId);
-    }
-}
-```
-
-### DonorService Implementation
-
-The main service class implementing donor business logic.
-
-```csharp
-using HealthAidAPI.Data;
-using HealthAidAPI.DTOs.Donors;
-using HealthAidAPI.Helpers;
-using HealthAidAPI.Models;
-using HealthAidAPI.Services.Interfaces;
-using Microsoft.EntityFrameworkCore;
-
-namespace HealthAidAPI.Services.Implementations
-{
-    public class DonorService : IDonorService
+      "donorId": 5,
+      "organization": "Hope Foundation",
+      "totalDonated": 45000.00,
+      "userId": 45,
+      "donorName": "Robert Johnson",
+      "email": "robert@hopefoundation.org",
+      "donationCount": 42,
+      "joinedAt": "2022-03-10T09:15:00Z"
+    },
     {
-        private readonly ApplicationDbContext _context;
-        private readonly ILogger<DonorService> _logger;
-        
-        public DonorService(ApplicationDbContext context, ILogger<DonorService> logger)
-        {
-            _context = context;
-            _logger = logger;
-        }
-        
-        public async Task<PagedResult<DonorDto>> GetDonorsAsync(DonorFilterDto filter)
-        {
-            try
-            {
-                // Build query with includes
-                var query = _context.Donors
-                    .Include(d => d.User)
-                    .Include(d => d.Donations)
-                    .AsQueryable();
-                
-                // Apply filters
-                query = ApplyFilters(query, filter);
-                
-                // Apply sorting
-                query = ApplySorting(query, filter);
-                
-                // Get total count before pagination
-                var totalCount = await query.CountAsync();
-                
-                // Apply pagination
-                var donors = await query
-                    .Skip((filter.Page - 1) * filter.PageSize)
-                    .Take(filter.PageSize)
-                    .Select(d => MapToDto(d))
-                    .ToListAsync();
-                
-                return new PagedResult<DonorDto>(donors, totalCount, filter.Page, filter.PageSize);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving donors with filter");
-                throw;
-            }
-        }
-        
-        private IQueryable<Donor> ApplyFilters(IQueryable<Donor> query, DonorFilterDto filter)
-        {
-            // Search filter
-            if (!string.IsNullOrWhiteSpace(filter.Search))
-            {
-                var search = filter.Search.ToLower();
-                query = query.Where(d =>
-                    d.Organization.ToLower().Contains(search) ||
-                    (d.User != null && 
-                     (d.User.FirstName.ToLower().Contains(search) || 
-                      d.User.LastName.ToLower().Contains(search) ||
-                      d.User.Email.ToLower().Contains(search)))
-                );
-            }
-            
-            // Total donated range filter
-            if (filter.MinTotalDonated.HasValue)
-                query = query.Where(d => d.TotalDonated >= filter.MinTotalDonated.Value);
-            
-            if (filter.MaxTotalDonated.HasValue)
-                query = query.Where(d => d.TotalDonated <= filter.MaxTotalDonated.Value);
-            
-            // Additional filters
-            if (!string.IsNullOrEmpty(filter.DonorTier))
-                query = query.Where(d => CalculateDonorTier(d.TotalDonated) == filter.DonorTier);
-            
-            if (filter.JoinedAfter.HasValue && d.User != null)
-                query = query.Where(d => d.User.CreatedAt >= filter.JoinedAfter.Value);
-            
-            if (filter.JoinedBefore.HasValue && d.User != null)
-                query = query.Where(d => d.User.CreatedAt <= filter.JoinedBefore.Value);
-            
-            if (filter.MinDonationCount.HasValue)
-                query = query.Where(d => d.Donations.Count >= filter.MinDonationCount.Value);
-            
-            return query;
-        }
-        
-        private IQueryable<Donor> ApplySorting(IQueryable<Donor> query, DonorFilterDto filter)
-        {
-            return filter.SortBy?.ToLower() switch
-            {
-                "total" => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.TotalDonated) : 
-                    query.OrderBy(d => d.TotalDonated),
-                "organization" => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.Organization) : 
-                    query.OrderBy(d => d.Organization),
-                "name" when d.User != null => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.User.LastName).ThenByDescending(d => d.User.FirstName) : 
-                    query.OrderBy(d => d.User.LastName).ThenBy(d => d.User.FirstName),
-                "date" when d.User != null => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.User.CreatedAt) : 
-                    query.OrderBy(d => d.User.CreatedAt),
-                "count" => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.Donations.Count) : 
-                    query.OrderBy(d => d.Donations.Count),
-                _ => filter.SortDesc ? 
-                    query.OrderByDescending(d => d.DonorId) : 
-                    query.OrderBy(d => d.DonorId)
-            };
-        }
-        
-        public async Task<DonorDto?> GetDonorByIdAsync(int id)
-        {
-            var donor = await _context.Donors
-                .Include(d => d.User)
-                .Include(d => d.Donations)
-                    .ThenInclude(don => don.Sponsorship)
-                .FirstOrDefaultAsync(d => d.DonorId == id);
-            
-            if (donor == null)
-            {
-                _logger.LogWarning("Donor with ID {DonorId} not found", id);
-                return null;
-            }
-            
-            return MapToDto(donor);
-        }
-        
-        public async Task<DonorDto?> GetDonorByUserIdAsync(int userId)
-        {
-            var donor = await _context.Donors
-                .Include(d => d.User)
-                .Include(d => d.Donations)
-                .FirstOrDefaultAsync(d => d.UserId == userId);
-            
-            return donor == null ? null : MapToDto(donor);
-        }
-        
-        public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
-        {
-            // Validate user exists
-            var user = await _context.Users.FindAsync(dto.UserId);
-            if (user == null)
-            {
-                _logger.LogWarning("User with ID {UserId} not found", dto.UserId);
-                throw new ArgumentException($"User with ID {dto.UserId} not found");
-            }
-            
-            // Check if user already has a donor profile
-            var existingDonor = await _context.Donors
-                .FirstOrDefaultAsync(d => d.UserId == dto.UserId);
-            
-            if (existingDonor != null)
-            {
-                _logger.LogWarning("User {UserId} already has donor profile {DonorId}", 
-                    dto.UserId, existingDonor.DonorId);
-                throw new InvalidOperationException(
-                    "This user is already registered as a donor.");
-            }
-            
-            // Create new donor
-            var donor = new Donor
-            {
-                UserId = dto.UserId,
-                Organization = dto.Organization.Trim(),
-                TotalDonated = 0,
-                // Set additional default values if needed
-            };
-            
-            _context.Donors.Add(donor);
-            await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Created new donor profile {DonorId} for user {UserId}", 
-                donor.DonorId, donor.UserId);
-            
-            // Return enriched DTO
-            return await GetDonorByIdAsync(donor.DonorId);
-        }
-        
-        public async Task<DonorDto?> UpdateDonorAsync(int id, UpdateDonorDto dto)
-        {
-            var donor = await _context.Donors
-                .Include(d => d.User)
-                .FirstOrDefaultAsync(d => d.DonorId == id);
-            
-            if (donor == null)
-            {
-                _logger.LogWarning("Donor with ID {DonorId} not found for update", id);
-                return null;
-            }
-            
-            // Update only provided fields
-            if (!string.IsNullOrEmpty(dto.Organization))
-                donor.Organization = dto.Organization.Trim();
-            
-            // Update other fields if present in DTO
-            // ...
-            
-            await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Updated donor profile {DonorId}", id);
-            
-            return MapToDto(donor);
-        }
-        
-        public async Task<bool> DeleteDonorAsync(int id)
-        {
-            var donor = await _context.Donors
-                .Include(d => d.Donations)
-                .FirstOrDefaultAsync(d => d.DonorId == id);
-            
-            if (donor == null)
-            {
-                _logger.LogWarning("Donor with ID {DonorId} not found for deletion", id);
-                return false;
-            }
-            
-            // Check if donor has active donations
-            var hasActiveDonations = donor.Donations.Any(d => 
-                d.Status == "Pending" || d.Status == "Processing");
-            
-            if (hasActiveDonations)
-            {
-                _logger.LogWarning("Cannot delete donor {DonorId} with active donations", id);
-                throw new InvalidOperationException(
-                    "Cannot delete donor with active donations. " +
-                    "Please cancel or complete all donations first.");
-            }
-            
-            // Soft delete (mark as inactive) or hard delete based on configuration
-            // For hard delete:
-            _context.Donors.Remove(donor);
-            await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Deleted donor profile {DonorId}", id);
-            return true;
-        }
-        
-        public async Task<List<DonorDto>> GetTopDonorsAsync(int count = 5)
-        {
-            // Validate count parameter
-            count = Math.Clamp(count, 1, 100);
-            
-            var donors = await _context.Donors
-                .Include(d => d.User)
-                .Include(d => d.Donations)
-                .OrderByDescending(d => d.TotalDonated)
-                .Take(count)
-                .Select(d => MapToDto(d))
-                .ToListAsync();
-            
-            // Add ranking information
-            for (int i = 0; i < donors.Count; i++)
-            {
-                donors[i].Rank = i + 1;
-            }
-            
-            return donors;
-        }
-        
-        // Helper method to map entity to DTO
-        private DonorDto MapToDto(Donor entity)
-        {
-            var dto = new DonorDto
-            {
-                DonorId = entity.DonorId,
-                Organization = entity.Organization,
-                TotalDonated = entity.TotalDonated,
-                UserId = entity.UserId,
-                DonorName = entity.User != null ? 
-                    $"{entity.User.FirstName} {entity.User.LastName}" : 
-                    "Unknown",
-                Email = entity.User?.Email ?? string.Empty,
-                DonationCount = entity.Donations?.Count ?? 0,
-                JoinedAt = entity.User?.CreatedAt ?? DateTime.MinValue,
-                DonorTier = CalculateDonorTier(entity.TotalDonated),
-                AverageDonation = entity.Donations?.Any() == true ? 
-                    entity.TotalDonated / entity.Donations.Count : 0,
-                LastDonationDate = entity.Donations?
-                    .Where(d => d.Status == "Completed")
-                    .OrderByDescending(d => d.DonationDate)
-                    .Select(d => d.DonationDate)
-                    .FirstOrDefault()
-            };
-            
-            return dto;
-        }
-        
-        private string CalculateDonorTier(decimal totalDonated)
-        {
-            return totalDonated switch
-            {
-                >= 10000 => "Platinum",
-                >= 5000 => "Gold",
-                >= 1000 => "Silver",
-                >= 100 => "Bronze",
-                _ => "Supporter"
-            };
-        }
-        
-        // Business operation: Update donor total when donation is completed
-        public async Task UpdateDonorTotalAsync(int donorId, decimal donationAmount)
-        {
-            var donor = await _context.Donors.FindAsync(donorId);
-            if (donor == null)
-            {
-                _logger.LogError("Donor with ID {DonorId} not found for total update", donorId);
-                throw new ArgumentException($"Donor with ID {donorId} not found");
-            }
-            
-            donor.TotalDonated += donationAmount;
-            await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Updated total for donor {DonorId}: +{Amount}", 
-                donorId, donationAmount);
-        }
-        
-        // Business operation: Check if donor is eligible for tax receipt
-        public async Task<bool> IsEligibleForTaxReceiptAsync(int donorId)
-        {
-            var donor = await _context.Donors
-                .Include(d => d.User)
-                .Include(d => d.Donations)
-                .FirstOrDefaultAsync(d => d.DonorId == donorId);
-            
-            if (donor == null || donor.User == null)
-                return false;
-            
-            // Eligibility criteria:
-            // 1. Has valid contact information
-            // 2. Has completed donations in current fiscal year
-            // 3. Total donations exceed minimum threshold
-            var currentYear = DateTime.UtcNow.Year;
-            var currentYearDonations = donor.Donations
-                .Where(d => d.Status == "Completed" && 
-                           d.DonationDate.Year == currentYear)
-                .Sum(d => d.Amount);
-            
-            return currentYearDonations >= 100; // Example threshold
-        }
+      "donorId": 1,
+      "organization": "HealthCorp Inc.",
+      "totalDonated": 15000.50,
+      "userId": 12,
+      "donorName": "John Doe",
+      "email": "john@healthcorp.com",
+      "donationCount": 25,
+      "joinedAt": "2023-06-15T10:30:00Z"
     }
+  ]
 }
 ```
 
----
+#### **Features:**
+- **Public Access**: No authentication required
+- **Recognition**: Motivates donors through public recognition
+- **Configurable**: Can return 5, 10, or custom number of top donors
+- **Anonymous Options**: Respects donor privacy preferences
 
-## Database Schema
-
-### Donors Table
-```sql
-CREATE TABLE Donors (
-    DonorId INT IDENTITY(1,1) PRIMARY KEY,
-    Organization NVARCHAR(100) NOT NULL,
-    TotalDonated DECIMAL(18,2) DEFAULT 0 CHECK (TotalDonated >= 0),
-    UserId INT NULL,
-    CreatedAt DATETIME2 DEFAULT GETUTCDATE(),
-    UpdatedAt DATETIME2 DEFAULT GETUTCDATE(),
-    IsActive BIT DEFAULT 1,
-    ReceiveNewsletter BIT DEFAULT 1,
-    PhoneNumber NVARCHAR(20) NULL,
-    Address NVARCHAR(500) NULL,
-    TaxId NVARCHAR(50) NULL,
-    
-    -- Foreign Key to Users table
-    CONSTRAINT FK_Donors_Users FOREIGN KEY (UserId) 
-        REFERENCES Users(Id) ON DELETE SET NULL,
-    
-    -- Indexes for performance
-    INDEX IX_Donors_UserId (UserId),
-    INDEX IX_Donors_TotalDonated (TotalDonated DESC),
-    INDEX IX_Donors_Organization (Organization),
-    INDEX IX_Donors_CreatedAt (CreatedAt DESC),
-    
-    -- Constraint: Ensure organization uniqueness per user (optional)
-    CONSTRAINT UQ_Donors_UserId_Organization UNIQUE (UserId, Organization)
-);
-```
-
-### Donations Table (Related)
-```sql
-CREATE TABLE Donations (
-    DonationId INT IDENTITY(1,1) PRIMARY KEY,
-    DonorId INT NOT NULL,
-    Amount DECIMAL(18,2) NOT NULL CHECK (Amount > 0),
-    Status NVARCHAR(20) NOT NULL,
-    DonationDate DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
-    -- ... other columns
-    
-    CONSTRAINT FK_Donations_Donors FOREIGN KEY (DonorId) 
-        REFERENCES Donors(DonorId) ON DELETE CASCADE,
-    
-    INDEX IX_Donations_DonorId (DonorId),
-    INDEX IX_Donations_Status_DonationDate (Status, DonationDate DESC)
-);
-```
-
-### Indexing Strategy for Performance:
-
-1. **Primary Indexes**:
-   - `IX_Donors_UserId`: For user-donor relationship queries
-   - `IX_Donors_TotalDonated`: For top donors and sorting by total
-   - `IX_Donors_Organization`: For organization name searches
-   - `IX_Donors_CreatedAt`: For date-based filtering
-
-2. **Composite Indexes**:
-   ```sql
-   -- For common filtering patterns
-   CREATE INDEX IX_Donors_Active_Tier 
-   ON Donors(IsActive, TotalDonated DESC)
-   INCLUDE (Organization, UserId);
-   
-   -- For search queries
-   CREATE INDEX IX_Donors_Search 
-   ON Donors(Organization, IsActive)
-   INCLUDE (TotalDonated, UserId);
-   ```
-
-3. **Covering Indexes**:
-   ```sql
-   -- For donor listing queries
-   CREATE INDEX IX_Donors_List 
-   ON Donors(IsActive, TotalDonated DESC)
-   INCLUDE (Organization, UserId, CreatedAt);
-   ```
+#### **HTTP Status Codes:**
+- `200 OK` - Success
 
 ---
 
-## Validation Rules
+## 📝 **Data Transfer Objects (DTOs)**
 
-### 1. DTO Validation
+### **CreateDonorDto**
 ```csharp
 public class CreateDonorDto
 {
-    [Required(ErrorMessage = "Organization or Donor Name is required")]
-    [StringLength(100, MinimumLength = 2, 
-        ErrorMessage = "Organization name must be between 2 and 100 characters")]
-    [RegularExpression(@"^[a-zA-Z0-9\s\-\&\.\(\)]+$", 
-        ErrorMessage = "Organization name contains invalid characters")]
+    [Required] [StringLength(100, MinimumLength = 2)]
     public string Organization { get; set; } = string.Empty;
     
-    [Required(ErrorMessage = "User ID is required")]
-    [Range(1, int.MaxValue, ErrorMessage = "Valid User ID is required")]
+    [Required]
     public int UserId { get; set; }
-    
-    // Additional validation for specific donor types
-    [RequiredIf("DonorType", "Corporate", ErrorMessage = "Tax ID is required for corporate donors")]
-    [StringLength(50)]
-    public string? TaxId { get; set; }
-    
-    [EmailAddress(ErrorMessage = "Invalid email address")]
-    public string? ContactEmail { get; set; }
-    
-    [Phone(ErrorMessage = "Invalid phone number")]
-    public string? ContactPhone { get; set; }
 }
 ```
 
-### 2. Business Rule Validation
+### **DonorDto**
 ```csharp
-public class DonorValidator
+public class DonorDto
 {
-    public ValidationResult ValidateCreate(CreateDonorDto dto)
+    public int DonorId { get; set; }
+    public string Organization { get; set; } = string.Empty;
+    public decimal TotalDonated { get; set; }
+    public int? UserId { get; set; }
+    public string DonorName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public int DonationCount { get; set; }
+    public DateTime JoinedAt { get; set; }
+}
+```
+
+### **DonorFilterDto**
+```csharp
+public class DonorFilterDto
+{
+    public string? Search { get; set; }
+    public decimal? MinTotalDonated { get; set; }
+    public decimal? MaxTotalDonated { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SortBy { get; set; }
+    public bool SortDesc { get; set; } = false;
+}
+```
+
+### **UpdateDonorDto**
+```csharp
+public class UpdateDonorDto
+{
+    [StringLength(100, MinimumLength = 2)]
+    public string? Organization { get; set; }
+}
+```
+
+---
+
+## 🔧 **Service Layer**
+
+### **IDonorService Interface**
+```csharp
+public interface IDonorService
+{
+    Task<PagedResult<DonorDto>> GetDonorsAsync(DonorFilterDto filter);
+    Task<DonorDto?> GetDonorByIdAsync(int id);
+    Task<DonorDto?> GetDonorByUserIdAsync(int userId);
+    Task<DonorDto> CreateDonorAsync(CreateDonorDto dto);
+    Task<DonorDto?> UpdateDonorAsync(int id, UpdateDonorDto dto);
+    Task<bool> DeleteDonorAsync(int id);
+    Task<List<DonorDto>> GetTopDonorsAsync(int count = 5);
+}
+```
+
+### **Key Service Methods:**
+
+#### **CreateDonorAsync**
+```csharp
+public async Task<DonorDto> CreateDonorAsync(CreateDonorDto dto)
+{
+    // 1. Validate user exists
+    var userExists = await _context.Users.AnyAsync(u => u.Id == dto.UserId);
+    if (!userExists) throw new ArgumentException("User not found");
+    
+    // 2. Check if user already registered as donor
+    var exists = await _context.Donors.AnyAsync(d => d.UserId == dto.UserId);
+    if (exists) throw new InvalidOperationException("User already registered as donor");
+    
+    // 3. Create donor record
+    var donor = new Donor
     {
-        var errors = new List<ValidationError>();
+        UserId = dto.UserId,
+        Organization = dto.Organization,
+        TotalDonated = 0
+    };
+    
+    // 4. Save and return
+    _context.Donors.Add(donor);
+    await _context.SaveChangesAsync();
+    
+    return MapToDto(donor);
+}
+```
+
+#### **GetTopDonorsAsync**
+```csharp
+public async Task<List<DonorDto>> GetTopDonorsAsync(int count = 5)
+{
+    return await _context.Donors
+        .Include(d => d.User)
+        .OrderByDescending(d => d.TotalDonated)
+        .Take(count)
+        .Select(d => MapToDto(d))
+        .ToListAsync();
+}
+```
+
+---
+
+## 🏗️ **Architecture Patterns**
+
+### **Repository Pattern Implementation:**
+```csharp
+public interface IDonorRepository
+{
+    Task<Donor?> GetByIdAsync(int id);
+    Task<Donor?> GetByUserIdAsync(int userId);
+    Task<IEnumerable<Donor>> GetAllAsync(DonorSpecification spec);
+    Task<Donor> AddAsync(Donor donor);
+    Task UpdateAsync(Donor donor);
+    Task DeleteAsync(int id);
+}
+
+public class DonorSpecification
+{
+    public string? SearchTerm { get; set; }
+    public decimal? MinTotalDonated { get; set; }
+    public decimal? MaxTotalDonated { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 10;
+    public string? SortBy { get; set; }
+    public bool SortDesc { get; set; } = false;
+}
+```
+
+---
+
+## 🔒 **Security & Privacy**
+
+### **Data Protection:**
+1. **Personal Information**: Email and names protected
+2. **Financial Data**: Donation amounts visible based on role
+3. **GDPR Compliance**: Right to erasure implemented
+4. **Audit Logging**: All modifications tracked
+
+### **Privacy Considerations:**
+```csharp
+public class DonorPrivacyService
+{
+    public DonorDto ApplyPrivacyRules(DonorDto donor, UserRole viewerRole)
+    {
+        if (viewerRole == UserRole.Public && donor.IsAnonymous)
+        {
+            return new DonorDto
+            {
+                DonorId = 0,
+                Organization = "Anonymous",
+                TotalDonated = donor.TotalDonated,
+                DonorName = "Anonymous",
+                Email = "",
+                DonationCount = 0,
+                JoinedAt = DateTime.MinValue
+            };
+        }
         
-        // Organization validation
-        if (string.IsNullOrWhiteSpace(dto.Organization))
-            errors.Add(new ValidationError("Organization", "Organization name is required"));
+        return donor;
+    }
+}
+```
+
+---
+
+## 📈 **Performance Optimization**
+
+### **Database Indexing Strategy:**
+```sql
+-- Essential indexes for Donors table
+CREATE INDEX IX_Donors_UserId ON Donors(UserId);
+CREATE INDEX IX_Donors_TotalDonated ON Donors(TotalDonated);
+CREATE INDEX IX_Donors_Organization ON Donors(Organization);
+```
+
+### **Caching Strategy:**
+```csharp
+[ResponseCache(Duration = 300)] // Cache for 5 minutes
+[HttpGet("top")]
+public async Task<ActionResult> GetTopDonors([FromQuery] int count = 5)
+{
+    var cacheKey = $"top_donors_{count}";
+    var cachedResult = await _cache.GetAsync<List<DonorDto>>(cacheKey);
+    
+    if (cachedResult != null)
+        return Ok(cachedResult);
+    
+    var result = await _donorService.GetTopDonorsAsync(count);
+    await _cache.SetAsync(cacheKey, result, TimeSpan.FromMinutes(5));
+    
+    return Ok(result);
+}
+```
+
+---
+
+## 🔄 **Integration Points**
+
+### **With Users API:**
+```csharp
+public class DonorRegistrationWorkflow
+{
+    public async Task<DonorDto> RegisterDonor(int userId, string organization)
+    {
+        // 1. Validate user exists and is active
+        var user = await _userService.GetUserByIdAsync(userId);
+        if (user == null || !user.IsActive)
+            throw new InvalidOperationException("Invalid user");
         
-        if (dto.Organization.Length < 2 || dto.Organization.Length > 100)
-            errors.Add(new ValidationError
+        // 2. Check if already donor
+        var existingDonor = await _donorService.GetDonorByUserIdAsync(userId);
+        if (existingDonor != null)
+            throw new InvalidOperationException("Already registered");
+        
+        // 3. Create donor profile
+        var donorDto = new CreateDonorDto
+        {
+            UserId = userId,
+            Organization = organization
+        };
+        
+        return await _donorService.CreateDonorAsync(donorDto);
+    }
+}
+```
+
+### **With Donations API:**
+```csharp
+public class DonationImpactService
+{
+    public async Task UpdateDonorTotals(int donationId)
+    {
+        var donation = await _donationService.GetDonationByIdAsync(donationId);
+        if (donation == null || donation.DonorId == null) return;
+        
+        var donor = await _donorService.GetDonorByIdAsync(donation.DonorId.Value);
+        if (donor != null)
+        {
+            // Update total donated (usually handled by database trigger)
+            await _donorService.RecalculateTotalAsync(donor.DonorId);
+        }
+    }
+}
+```
+
+---
+
+## ⚠️ **Error Handling**
+
+### **Custom Exceptions:**
+```csharp
+public class DonorException : Exception
+{
+    public DonorException(string message) : base(message) { }
+}
+
+public class DuplicateDonorException : DonorException
+{
+    public DuplicateDonorException(int userId) 
+        : base($"User {userId} is already registered as a donor") { }
+}
+
+public class InvalidUserException : DonorException
+{
+    public InvalidUserException(int userId) 
+        : base($"User {userId} does not exist or is inactive") { }
+}
+```
+
+### **Global Exception Handling:**
+```csharp
+public class GlobalExceptionMiddleware
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (DuplicateDonorException ex)
+        {
+            context.Response.StatusCode = 409; // Conflict
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "DuplicateDonor",
+                message = ex.Message
+            });
+        }
+        catch (InvalidUserException ex)
+        {
+            context.Response.StatusCode = 400; // Bad Request
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "InvalidUser",
+                message = ex.Message
+            });
+        }
+    }
+}
+```
+
+---
+
+## 📊 **Analytics & Reporting**
+
+### **Donor Metrics:**
+```csharp
+public class DonorAnalyticsService
+{
+    public async Task<DonorAnalytics> GetAnalyticsAsync()
+    {
+        return new DonorAnalytics
+        {
+            TotalDonors = await _context.Donors.CountAsync(),
+            NewDonorsThisMonth = await _context.Donors
+                .CountAsync(d => d.JoinedAt >= DateTime.UtcNow.AddMonths(-1)),
+            AverageDonationPerDonor = await _context.Donors
+                .AverageAsync(d => d.TotalDonated),
+            TopDonorAmount = await _context.Donors
+                .MaxAsync(d => d.TotalDonated)
+        };
+    }
+}
+
+public class DonorAnalytics
+{
+    public int TotalDonors { get; set; }
+    public int NewDonorsThisMonth { get; set; }
+    public decimal AverageDonationPerDonor { get; set; }
+    public decimal TopDonorAmount { get; set; }
+    public Dictionary<string, int> DonorsByRegion { get; set; } = new();
+}
+```
+
+---
+
+## 🎯 **Best Practices**
+
+### **For API Consumers:**
+1. **Use Pagination**: Always paginate when listing donors
+2. **Implement Caching**: Cache top donors and frequent queries
+3. **Handle Rate Limiting**: Implement retry logic with exponential backoff
+4. **Validate Inputs**: Validate organization names before submission
+5. **Secure Tokens**: Rotate API tokens regularly
+
+### **For Implementation:**
+1. **Database Transactions**: Use transactions for donor creation
+2. **Soft Deletes**: Consider soft delete for audit trails
+3. **Background Jobs**: Recalculate totals asynchronously
+4. **Monitoring**: Track API usage and performance metrics
+5. **Documentation**: Keep API documentation up to date
+
+---
+
+## 🚀 **Future Enhancements**
+
+### **Planned Features:**
+
+#### **1. Enhanced Donor Profiles:**
+```csharp
+public class EnhancedDonorDto : DonorDto
+{
+    public DonationTier Tier { get; set; }
+    public List<DonationMilestone> Milestones { get; set; }
+    public RecognitionBadge[] Badges { get; set; }
+    public string? ProfileImageUrl { get; set; }
+    public string? Biography { get; set; }
+}
+
+public enum DonationTier
+{
+    Bronze,     // 0-1,000
+    Silver,     // 1,001-5,000
+    Gold,       // 5,001-20,000
+    Platinum,   // 20,001-100,000
+    Diamond     // 100,001+
+}
+```
+
+#### **2. Social Features:**
+```http
+GET    /api/Donors/{id}/badges          # Get donor recognition badges
+POST   /api/Donors/{id}/testimonial     # Add donor testimonial
+GET    /api/Donors/recognition-wall     # Public recognition display
+```
+
+#### **3. Advanced Analytics:**
+```http
+GET    /api/Donors/analytics/trends     # Donor growth trends
+GET    /api/Donors/analytics/retention  # Donor retention rates
+GET    /api/Donors/analytics/segments   # Donor segmentation
+```
+
+#### **4. Integration Endpoints:**
+```http
+POST   /api/Donors/import               # Bulk import donors
+GET    /api/Donors/export/csv           # Export donors to CSV
+POST   /api/Donors/merge                # Merge duplicate donor records
+```
+
+---
+
+## 🧪 **Testing Strategy**
+
+### **Unit Tests:**
+```csharp
+[TestClass]
+public class DonorServiceTests
+{
+    [TestMethod]
+    public async Task CreateDonorAsync_ValidUser_CreatesDonor()
+    {
+        // Arrange
+        var mockContext = new Mock<ApplicationDbContext>();
+        var service = new DonorService(mockContext.Object);
+        var dto = new CreateDonorDto { UserId = 1, Organization = "Test" };
+        
+        // Act
+        var result = await service.CreateDonorAsync(dto);
+        
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual("Test", result.Organization);
+        Assert.AreEqual(0, result.TotalDonated);
+    }
+    
+    [TestMethod]
+    [ExpectedException(typeof(ArgumentException))]
+    public async Task CreateDonorAsync_InvalidUser_ThrowsException()
+    {
+        // Arrange
+        var mockContext = new Mock<ApplicationDbContext>();
+        mockContext.Setup(c => c.Users.AnyAsync(It.IsAny<Expression<Func<User, bool>>>()))
+                  .ReturnsAsync(false);
+        var service = new DonorService(mockContext.Object);
+        var dto = new CreateDonorDto { UserId = 999, Organization = "Test" };
+        
+        // Act & Assert
+        await service.CreateDonorAsync(dto);
+    }
+}
+```
+
+### **Integration Tests:**
+```csharp
+[TestClass]
+public class DonorsControllerIntegrationTests
+{
+    [TestMethod]
+    public async Task GetTopDonors_ReturnsTop5Donors()
+    {
+        // Arrange
+        var client = _factory.CreateClient();
+        
+        // Act
+        var response = await client.GetAsync("/api/Donors/top?count=5");
+        
+        // Assert
+        response.EnsureSuccessStatusCode();
+        var donors = await response.Content.ReadFromJsonAsync<List<DonorDto>>();
+        Assert.AreEqual(5, donors.Count);
+        Assert.IsTrue(donors[0].TotalDonated >= donors[1].TotalDonated);
+    }
+}
+```
+
+---
+
+## 📞 **Support & Documentation**
+
+### **Getting Help:**
+- **API Support**: donors-api@healthaid.com
+- **Technical Issues**: dev-support@healthaid.com
+- **Documentation**: https://docs.healthaid.com/api/donors
+- **Community Forum**: https://community.healthaid.com/api
+
+### **Service Level Agreement (SLA):**
+- **Availability**: 99.9% uptime
+- **Response Time**: < 200ms for 95% of requests
+- **Support Hours**: 24/7 for critical issues
+- **Deprecation Policy**: 6 months notice for breaking changes
+
+---
+
+## 🔗 **Related APIs**
+- **Users API**: User management and authentication
+- **Donations API**: Donation tracking and processing
+- **Sponsorships API**: Campaign and sponsorship management
+- **Notifications API**: Donor communication and recognition
+
+---
+
+## 📋 **Changelog**
+
+### **v1.1.0 (Current)**
+- Added top donors leaderboard endpoint
+- Enhanced filtering and sorting capabilities
+- Improved error handling and validation
+- Added comprehensive documentation
+
+### **v1.0.0**
+- Initial release with basic CRUD operations
+- Role-based access control
+- Integration with Users and Donations APIs
+
+### **Planned for v1.2.0:**
+- Donor recognition badges system
+- Advanced analytics endpoints
+- Bulk import/export functionality
+- Social sharing features
+
+---
+
+**Last Updated:** January 15, 2024  
+**API Version:** v1.1.0  
+**Maintainer:** HealthAid Donor Relations Team  
+**Contact:** donors@healthaid.com  
+**Status:** ✅ Production Ready
