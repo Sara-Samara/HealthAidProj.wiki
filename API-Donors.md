@@ -1130,14 +1130,3 @@ The Donors Management System represents a cornerstone of the HealthPal platform'
 
 This implementation demonstrates our commitment to building donor relationships that are based on transparency, respect, and shared commitment to healthcare equity, creating a sustainable model for healthcare funding in Palestine that honors both donor intentions and community needs.
 
----
-
-**Development Team:** [Sara Samara]
-**Academic Course:** Advanced Software Engineering
-**Instructor:** Dr. Amjad AbuHassan
-**University:** [NNU]
-**Semester:** Fall 2025
-**Project:** HealthPal - Digital Healthcare Platform
-**Module:** Donors Management System
-**Documentation Version:** 1.0
-**Last Updated:** [12/12/2025]
