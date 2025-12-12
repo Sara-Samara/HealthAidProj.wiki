@@ -449,5 +449,3 @@ This module serves as a foundation for building more advanced healthcare feature
 ---
 
 **Developed By:** Sara Samara 
-**Instructor:** Dr. Amjad AbuHassan  
-**Semester:** Fall 2025
