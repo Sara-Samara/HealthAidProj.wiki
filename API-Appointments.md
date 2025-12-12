@@ -448,12 +448,13 @@ This module serves as a foundation for building more advanced healthcare feature
 
 ---
 
-**Developed by:** Sara Samara
-**Academic Course:** Advanced Software Engineering
-**Instructor:** Dr. Amjad AbuHassan
-**University:** NNU
-**Semester:** Fall 2025
-**Project:** HealthPal - Digital Healthcare Platform
-**Module:** Appointment System
-**Documentation Version:** 1.0
-**Last Updated:** 12/12/2025
+
+Developed by : [Sara Samara]
+Academic Course: Advanced Software Engineering
+Instructor: Dr. Amjad AbuHassan
+University: [NNU]
+Semester: Fall 2025
+Project: HealthPal - Digital Healthcare Platform
+Module: Appointments Management System
+Documentation Version: 1.0
+Last Updated: [12/12/2025]
