@@ -1,872 +1,223 @@
-# API MedicineRequests
----
+# API BloodBank
 
 ## Overview
 
-The Medicine Requests API provides comprehensive management of medication prescription and fulfillment workflows within the HealthAid system. This API allows healthcare providers to create, track, and manage medicine requests for patients, with support for priority handling, status tracking, and integration with pharmacy systems.
+The Blood Bank API provides emergency blood request management within the HealthAid system. This API allows patients, hospitals, and healthcare providers to broadcast urgent blood needs and view active blood requests in real-time, facilitating life-saving donations and emergency response coordination.
 
 ### Base URL
 
 ```
-https://api.healthaid.com/api/MedicineRequests
+https://api.healthaid.com/api/BloodBank
 ```
 
 ---
 
 ## Authentication & Authorization
 
-Endpoints have varied authentication requirements from patient access to admin-only operations.
+Endpoints have varied authentication requirements from public access to authenticated user operations.
 
 ### Roles and Permissions:
 
 - **Admin:** Full access to all endpoints
 - **Manager:** Most access except sensitive operations
-- **Doctor:** Create, update, and manage medicine requests
-- **Patient:** Create and view own medicine requests, cancel requests
-- **Public:** No direct access to medicine requests (sensitive health data)
+- **Doctor:** Create and view blood requests
+- **Patient:** Create and view blood requests
+- **Public:** Read-only access to active blood requests (anonymous access allowed)
 
 ```
-Authorization: Bearer {your_jwt_token}
+Authorization: Bearer {your_jwt_token} # For authenticated endpoints
 ```
 
 ---
 
 ## 📋 Models
 
-### MedicineRequest Model (Models/MedicineRequest.cs)
+### BloodRequest Model (Models/Extras/BloodRequest.cs)
 
 ```csharp
-public class MedicineRequest
+public class BloodRequest
 {
-    public MedicineRequest()
-    {
-        Transactions = new List<Transaction>();
-    }
+    public int Id { get; set; }
 
-    public int MedicineRequestId { get; set; }
-    public string MedicineName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
-    public string Dosage { get; set; } = string.Empty;
-    public string Priority { get; set; } = "Medium";
-    public string Status { get; set; } = "Pending";
-    public string? Notes { get; set; }
-    public string? PreferredPharmacy { get; set; }
-    public string Urgency { get; set; } = "Normal";
-    public DateTime? RequiredByDate { get; set; }
-    public DateTime? FulfilledDate { get; set; }
-    public int PatientId { get; set; }
-    public virtual Patient Patient { get; set; } = null!;
-    public virtual ICollection<Transaction> Transactions { get; set; }
-    public DateTime RequestDate { get; set; } = DateTime.UtcNow;
-    public DateTime? UpdatedAt { get; set; }
-    
-    // Computed properties
-    public bool IsUrgent => Priority == "High" || Priority == "Emergency";
-    public int DaysPending => (DateTime.UtcNow - RequestDate).Days;
+    [Required]
+    public string BloodType { get; set; } = string.Empty; // A+, O-, etc.
+
+    [Required]
+    public string HospitalName { get; set; } = string.Empty;
+
+    public string ContactNumber { get; set; } = string.Empty;
+
+    [Required]
+    public string UrgencyLevel { get; set; } = "High"; // Low, Medium, High, Critical
+
+    public bool IsFulfilled { get; set; } = false;
+
+    public int RequesterId { get; set; } // User ID
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 ```
 
 ### Key Properties:
 
-- **MedicineName:** Name of the prescribed medication (3-100 characters)
-- **Quantity:** Number of units requested (1-1000)
-- **Dosage:** Prescribed dosage instructions
-- **Priority:** Request priority (Low, Medium, High, Emergency)
-- **Status:** Current workflow status (Pending, Approved, InProgress, Fulfilled, Cancelled)
-- **Urgency:** Clinical urgency classification
-- **RequiredByDate:** Deadline for medication fulfillment
-- **PatientId:** Associated patient identifier
+- **BloodType:** Required blood type using ABO and Rh system (e.g., A+, O-, AB+)
+- **HospitalName:** Healthcare facility where blood is needed
+- **ContactNumber:** Emergency contact information
+- **UrgencyLevel:** Criticality of request (Low, Medium, High, Critical)
+- **IsFulfilled:** Status indicating if request has been fulfilled
+- **RequesterId:** User ID of person/hospital making request
+- **CreatedAt:** Timestamp when request was created
 
 ### Relationships:
 
-- **Many-to-One with Patient:** Multiple medicine requests can belong to one patient
-- **One-to-Many with Transactions:** Medicine request can have multiple fulfillment transactions
+- **Many-to-One with User:** Multiple blood requests can be created by one user
+- **Independent Entity:** Blood requests operate independently for emergency response
 
 ---
 
 ## 🔌 API Endpoints
 
-### 1. Get All Medicine Requests `GET /api/MedicineRequests`
+### 1. Create Blood Request `POST /api/BloodBank/request`
 
-Retrieves a paginated list of medicine requests with comprehensive filtering and sorting capabilities. Requires Admin, Manager, or Doctor role.
-
-#### Request Parameters (Query String):
-
-| Parameter | Type | Required | Description | Example |
-|-----------|------|----------|-------------|---------|
-| Search | string | No | Search by medicine name, notes, or patient name | `?Search=Paracetamol` |
-| MedicineName | string | No | Filter by specific medicine name | `?MedicineName=Ibuprofen` |
-| Status | string | No | Filter by request status | `?Status=Pending` |
-| Priority | string | No | Filter by priority level | `?Priority=High` |
-| Urgency | string | No | Filter by urgency classification | `?Urgency=Critical` |
-| PatientId | int | No | Filter by patient ID | `?PatientId=123` |
-| IsUrgent | bool | No | Filter for urgent requests only | `?IsUrgent=true` |
-| RequestDateFrom | DateTime | No | Filter requests created after date | `?RequestDateFrom=2025-01-01` |
-| RequestDateTo | DateTime | No | Filter requests created before date | `?RequestDateTo=2025-12-31` |
-| RequiredByDateFrom | DateTime | No | Filter requests with required-by date after | `?RequiredByDateFrom=2025-06-01` |
-| RequiredByDateTo | DateTime | No | Filter requests with required-by date before | `?RequiredByDateTo=2025-06-30` |
-| Page | int | No | Page number (default: 1) | `?Page=2` |
-| PageSize | int | No | Items per page (default: 20) | `?PageSize=50` |
-| SortBy | string | No | Sort field: `priority`, `status`, `requestdate`, `requiredbydate`, `medicine`, `patient` | `?SortBy=priority` |
-| SortDesc | bool | No | Sort descending (default: false) | `?SortDesc=true` |
-
-#### Response:
-
-```json
-{
-  "items": [
-    {
-      "medicineRequestId": 105,
-      "medicineName": "Amoxicillin 500mg",
-      "quantity": 30,
-      "dosage": "1 tablet every 8 hours",
-      "priority": "High",
-      "status": "Approved",
-      "notes": "Patient allergic to penicillin alternatives",
-      "preferredPharmacy": "City Central Pharmacy",
-      "urgency": "Critical",
-      "requiredByDate": "2025-12-15T23:59:59",
-      "fulfilledDate": null,
-      "patientId": 42,
-      "patientName": "John Smith",
-      "requestDate": "2025-12-10T09:30:00",
-      "updatedAt": "2025-12-11T14:20:00",
-      "isUrgent": true,
-      "daysPending": 1,
-      "transactionCount": 0
-    }
-  ],
-  "totalCount": 245,
-  "page": 1,
-  "pageSize": 20,
-  "totalPages": 13
-}
-```
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **400 Bad Request** - Invalid parameters
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **500 Internal Server Error** - Server error
-
----
-
-### 2. Get Medicine Request by ID `GET /api/MedicineRequests/{id}`
-
-Retrieves a specific medicine request by its ID. Accessible by Admin, Manager, Doctor, or the patient who owns the request.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Response:
-
-```json
-{
-  "medicineRequestId": 105,
-  "medicineName": "Amoxicillin 500mg",
-  "quantity": 30,
-  "dosage": "1 tablet every 8 hours",
-  "priority": "High",
-  "status": "Approved",
-  "notes": "Patient allergic to penicillin alternatives",
-  "preferredPharmacy": "City Central Pharmacy",
-  "urgency": "Critical",
-  "requiredByDate": "2025-12-15T23:59:59",
-  "fulfilledDate": null,
-  "patientId": 42,
-  "patientName": "John Smith",
-  "requestDate": "2025-12-10T09:30:00",
-  "updatedAt": "2025-12-11T14:20:00",
-  "isUrgent": true,
-  "daysPending": 1,
-  "transactionCount": 0
-}
-```
-
-#### Privacy Considerations:
-
-- Patients can only view their own medicine requests
-- Doctors can view requests for their patients
-- Admin/Manager can view all requests
-- Sensitive medical information protected by role-based access
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Medicine request not found
-
----
-
-### 3. Create Medicine Request `POST /api/MedicineRequests`
-
-Creates a new medicine request. Accessible by Admin, Manager, Doctor, or Patient.
+Creates a new emergency blood request and broadcasts it to potential donors. Requires authentication.
 
 #### Request Body:
 
 ```json
 {
-  "medicineName": "Amoxicillin 500mg",
-  "quantity": 30,
-  "dosage": "1 tablet every 8 hours",
-  "priority": "High",
-  "notes": "Patient allergic to penicillin alternatives",
-  "preferredPharmacy": "City Central Pharmacy",
-  "urgency": "Critical",
-  "requiredByDate": "2025-12-15T23:59:59",
-  "patientId": 42
+  "bloodType": "O-",
+  "hospitalName": "City General Hospital",
+  "contactNumber": "+1-555-123-4567",
+  "urgencyLevel": "Critical"
 }
 ```
 
 #### Validation Rules:
 
-- **medicineName:** Required, 3-100 characters
-- **quantity:** Required, 1-1000
-- **dosage:** Required, max 50 characters
-- **priority:** Required, must be "Low", "Medium", "High", or "Emergency"
-- **notes:** Optional, max 500 characters
-- **preferredPharmacy:** Optional, max 100 characters
-- **urgency:** Required, max 20 characters
-- **requiredByDate:** Optional, must be future date
-- **patientId:** Required, must exist in Patients table
+- **bloodType:** Required, valid ABO Rh format (e.g., A+, B-, AB+, O-)
+- **hospitalName:** Required, 2-100 characters
+- **contactNumber:** Required, valid phone number format
+- **urgencyLevel:** Optional, must be "Low", "Medium", "High", or "Critical" (default: "High")
 
 #### Response:
 
 ```json
 {
-  "medicineRequestId": 105,
-  "medicineName": "Amoxicillin 500mg",
-  "quantity": 30,
-  "dosage": "1 tablet every 8 hours",
-  "priority": "High",
-  "status": "Pending",
-  "notes": "Patient allergic to penicillin alternatives",
-  "preferredPharmacy": "City Central Pharmacy",
-  "urgency": "Critical",
-  "requiredByDate": "2025-12-15T23:59:59",
-  "fulfilledDate": null,
-  "patientId": 42,
-  "patientName": "John Smith",
-  "requestDate": "2025-12-10T09:30:00",
-  "updatedAt": null,
-  "isUrgent": true,
-  "daysPending": 0,
-  "transactionCount": 0
+  "id": 45,
+  "bloodType": "O-",
+  "hospitalName": "City General Hospital",
+  "urgencyLevel": "Critical",
+  "contactNumber": "+1-555-123-4567",
+  "createdAt": "2025-12-12T10:30:00Z"
 }
 ```
 
 #### Business Logic:
 
-1. Validates patient exists and is active
-2. Sets default status to "Pending"
-3. Calculates computed properties (IsUrgent, DaysPending)
-4. Logs creation for audit trail
-5. Notifies relevant healthcare providers if urgent
+1. Validates blood type format (ABO Rh system)
+2. Associates request with authenticated user
+3. Sets default urgency level if not provided
+4. Marks request as unfulfilled
+5. Logs creation timestamp
+6. Triggers notification system for potential donors
+7. Updates emergency response dashboard
 
 #### HTTP Status Codes:
 
-- **201 Created** - Medicine request created successfully
+- **201 Created** - Blood request created successfully
 - **400 Bad Request** - Invalid data or validation failed
 - **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Patient not found
+- **500 Internal Server Error** - Server error
 
 ---
 
-### 4. Update Medicine Request `PUT /api/MedicineRequests/{id}`
+### 2. Get Active Blood Requests `GET /api/BloodBank/active`
 
-Updates an existing medicine request. Admin, Manager, or Doctor role required.
+Retrieves all active (unfulfilled) blood requests, ordered by creation date (newest first). Public access allowed.
 
-#### Path Parameters:
+#### Request Parameters (Query String):
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Request Body:
-
-```json
-{
-  "medicineName": "Amoxicillin 500mg Capsules",
-  "quantity": 40,
-  "dosage": "1 capsule every 8 hours",
-  "priority": "Emergency",
-  "status": "InProgress",
-  "notes": "Updated dosage based on weight adjustment",
-  "preferredPharmacy": "Hospital Main Pharmacy",
-  "urgency": "Life-Threatening",
-  "requiredByDate": "2025-12-14T23:59:59"
-}
-```
+| Parameter | Type | Required | Description | Example |
+|-----------|------|----------|-------------|---------|
+| bloodType | string | No | Filter by specific blood type | `?bloodType=O+` |
+| urgencyLevel | string | No | Filter by urgency level | `?urgencyLevel=Critical` |
+| hospitalName | string | No | Filter by hospital name | `?hospitalName=General` |
+| limit | int | No | Limit number of results (default: all) | `?limit=10` |
 
 #### Response:
 
 ```json
-{
-  "medicineRequestId": 105,
-  "medicineName": "Amoxicillin 500mg Capsules",
-  "quantity": 40,
-  "dosage": "1 capsule every 8 hours",
-  "priority": "Emergency",
-  "status": "InProgress",
-  "notes": "Updated dosage based on weight adjustment",
-  "preferredPharmacy": "Hospital Main Pharmacy",
-  "urgency": "Life-Threatening",
-  "requiredByDate": "2025-12-14T23:59:59",
-  "fulfilledDate": null,
-  "patientId": 42,
-  "patientName": "John Smith",
-  "requestDate": "2025-12-10T09:30:00",
-  "updatedAt": "2025-12-11T16:45:00",
-  "isUrgent": true,
-  "daysPending": 1,
-  "transactionCount": 0
-}
-```
-
-#### Partial Update Support:
-
-- Only provided fields are updated
-- Null values are ignored (not set to null)
-- Status transitions validated based on workflow rules
-- UpdatedAt timestamp automatically set
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **400 Bad Request** - Invalid data
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Medicine request not found
-
----
-
-### 5. Delete Medicine Request `DELETE /api/MedicineRequests/{id}`
-
-Permanently deletes a medicine request. Admin role only.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Response:
-
-```
-204 No Content
-```
-
-#### Deletion Logic:
-
-1. Validates request exists
-2. Checks if request has associated transactions (may block deletion)
-3. Removes medicine request from database
-4. Maintains audit log for compliance
-5. Notifies relevant parties if request was active
-
-#### HTTP Status Codes:
-
-- **204 No Content** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions (Admin only)
-- **404 Not Found** - Medicine request not found
-- **409 Conflict** - Cannot delete (has transactions or active status)
-
----
-
-### 6. Update Medicine Request Status `PATCH /api/MedicineRequests/{id}/status`
-
-Updates the status of a medicine request. Admin, Manager, or Doctor role required.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Request Body:
-
-```json
-{
-  "status": "Fulfilled",
-  "notes": "Medication delivered to patient at home address"
-}
-```
-
-#### Response:
-
-```json
-{
-  "medicineRequestId": 105,
-  "medicineName": "Amoxicillin 500mg Capsules",
-  "quantity": 40,
-  "dosage": "1 capsule every 8 hours",
-  "priority": "Emergency",
-  "status": "Fulfilled",
-  "notes": "Medication delivered to patient at home address",
-  "preferredPharmacy": "Hospital Main Pharmacy",
-  "urgency": "Life-Threatening",
-  "requiredByDate": "2025-12-14T23:59:59",
-  "fulfilledDate": "2025-12-11T16:45:00",
-  "patientId": 42,
-  "patientName": "John Smith",
-  "requestDate": "2025-12-10T09:30:00",
-  "updatedAt": "2025-12-11T16:45:00",
-  "isUrgent": true,
-  "daysPending": 1,
-  "transactionCount": 1
-}
-```
-
-#### Status Workflow:
-
-- **Pending** → **Approved** → **InProgress** → **Fulfilled**
-- Any status → **Cancelled** (with appropriate authorization)
-- **Fulfilled** status automatically sets FulfilledDate
-- Status changes logged for audit trail
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **400 Bad Request** - Invalid status transition
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Medicine request not found
-
----
-
-### 7. Get Medicine Request Statistics `GET /api/MedicineRequests/stats`
-
-Retrieves comprehensive medicine request statistics. Admin, Manager, or Doctor role required.
-
-#### Response:
-
-```json
-{
-  "totalRequests": 245,
-  "pendingRequests": 45,
-  "approvedRequests": 60,
-  "inProgressRequests": 35,
-  "fulfilledRequests": 95,
-  "cancelledRequests": 10,
-  "urgentRequests": 25,
-  "emergencyRequests": 8,
-  "statusCount": {
-    "Pending": 45,
-    "Approved": 60,
-    "InProgress": 35,
-    "Fulfilled": 95,
-    "Cancelled": 10
+[
+  {
+    "id": 45,
+    "bloodType": "O-",
+    "hospitalName": "City General Hospital",
+    "urgencyLevel": "Critical",
+    "contactNumber": "+1-555-123-4567",
+    "createdAt": "2025-12-12T10:30:00Z"
   },
-  "priorityCount": {
-    "Low": 120,
-    "Medium": 85,
-    "High": 32,
-    "Emergency": 8
-  },
-  "averageDaysPending": 2,
-  "overdueRequests": 12
-}
-```
-
-#### Statistics Included:
-
-- **Total Requests:** Count of all medicine requests
-- **Status Distribution:** Breakdown by workflow status
-- **Priority Distribution:** Breakdown by priority level
-- **Urgent/Emergency Count:** High-priority request counts
-- **Average Days Pending:** Mean processing time
-- **Overdue Requests:** Requests past RequiredByDate
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-
----
-
-### 8. Get Urgent Medicine Requests `GET /api/MedicineRequests/urgent`
-
-Retrieves all urgent medicine requests (High or Emergency priority) that are not fulfilled or cancelled. Admin, Manager, or Doctor role required.
-
-#### Response:
-
-```json
-[
   {
-    "medicineRequestId": 105,
-    "medicineName": "Amoxicillin 500mg Capsules",
-    "quantity": 40,
-    "dosage": "1 capsule every 8 hours",
-    "priority": "Emergency",
-    "status": "InProgress",
-    "urgency": "Life-Threatening",
-    "requiredByDate": "2025-12-14T23:59:59",
-    "patientId": 42,
-    "patientName": "John Smith",
-    "requestDate": "2025-12-10T09:30:00",
-    "isUrgent": true,
-    "daysPending": 1,
-    "transactionCount": 0
+    "id": 44,
+    "bloodType": "A+",
+    "hospitalName": "Regional Medical Center",
+    "urgencyLevel": "High",
+    "contactNumber": "+1-555-987-6543",
+    "createdAt": "2025-12-12T09:15:00Z"
   }
 ]
 ```
 
-#### Urgency Criteria:
+#### Public Access Features:
 
-- Priority = "High" or "Emergency"
-- Status ≠ "Fulfilled" and ≠ "Cancelled"
-- Sorted by priority (Emergency first) then RequiredByDate
-- Real-time updates for critical care
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-
----
-
-### 9. Get Overdue Medicine Requests `GET /api/MedicineRequests/overdue`
-
-Retrieves all medicine requests past their RequiredByDate that are not fulfilled or cancelled. Admin, Manager, or Doctor role required.
-
-#### Response:
-
-```json
-[
-  {
-    "medicineRequestId": 89,
-    "medicineName": "Insulin Glargine",
-    "quantity": 1,
-    "dosage": "10 units daily",
-    "priority": "High",
-    "status": "Approved",
-    "urgency": "Critical",
-    "requiredByDate": "2025-12-09T23:59:59",
-    "patientId": 23,
-    "patientName": "Maria Garcia",
-    "requestDate": "2025-12-05T14:20:00",
-    "isUrgent": true,
-    "daysPending": 6,
-    "transactionCount": 0
-  }
-]
-```
-
-#### Overdue Criteria:
-
-- RequiredByDate < Current DateTime
-- Status ≠ "Fulfilled" and ≠ "Cancelled"
-- Sorted by RequiredByDate (most overdue first)
-- Includes escalation notifications
+- No authentication required for viewing active requests
+- Potential donors can browse urgent needs
+- Filter by blood type for donor compatibility
+- View hospital locations and contact information
+- Real-time updates for emergency response
 
 #### HTTP Status Codes:
 
 - **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-
----
-
-### 10. Get Medicine Requests by Patient `GET /api/MedicineRequests/patient/{patientId}`
-
-Retrieves all medicine requests for a specific patient. Accessible by Admin, Manager, Doctor, or the patient themselves.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| patientId | int | Yes | Patient ID |
-
-#### Response:
-
-```json
-[
-  {
-    "medicineRequestId": 105,
-    "medicineName": "Amoxicillin 500mg Capsules",
-    "quantity": 40,
-    "dosage": "1 capsule every 8 hours",
-    "priority": "Emergency",
-    "status": "Fulfilled",
-    "urgency": "Life-Threatening",
-    "requiredByDate": "2025-12-14T23:59:59",
-    "fulfilledDate": "2025-12-11T16:45:00",
-    "patientId": 42,
-    "patientName": "John Smith",
-    "requestDate": "2025-12-10T09:30:00",
-    "isUrgent": true,
-    "daysPending": 1,
-    "transactionCount": 1
-  }
-]
-```
-
-#### Access Control:
-
-- Patients can only view their own requests
-- Doctors can view requests for their patients
-- Admin/Manager can view requests for any patient
-- Sensitive medical history protected
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Patient not found or no requests
-
----
-
-### 11. Fulfill Medicine Request `POST /api/MedicineRequests/{id}/fulfill`
-
-Marks a medicine request as fulfilled. Admin, Manager, or Doctor role required.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Response:
-
-```json
-{
-  "success": true,
-  "message": "Medicine request fulfilled successfully"
-}
-```
-
-#### Fulfillment Logic:
-
-1. Validates request exists and is in fulfillable state
-2. Updates status to "Fulfilled"
-3. Sets FulfilledDate to current timestamp
-4. Creates transaction record for audit trail
-5. Notifies patient and healthcare provider
-6. Updates inventory if integrated with pharmacy system
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **400 Bad Request** - Already fulfilled or invalid state
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Medicine request not found
-
----
-
-### 12. Cancel Medicine Request `POST /api/MedicineRequests/{id}/cancel`
-
-Cancels a medicine request. Accessible by Admin, Manager, Doctor, or the patient who owns the request.
-
-#### Path Parameters:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | int | Yes | Medicine Request ID |
-
-#### Response:
-
-```json
-{
-  "success": true,
-  "message": "Medicine request cancelled successfully"
-}
-```
-
-#### Cancellation Logic:
-
-1. Validates request exists and is cancellable
-2. Updates status to "Cancelled"
-3. Sets UpdatedAt timestamp
-4. Adds cancellation reason to notes if provided
-5. Notifies all involved parties
-6. May trigger restocking if inventory was allocated
-
-#### HTTP Status Codes:
-
-- **200 OK** - Success
-- **400 Bad Request** - Already fulfilled or cannot be cancelled
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Medicine request not found
+- **400 Bad Request** - Invalid parameters
+- **500 Internal Server Error** - Server error
 
 ---
 
 ## 📦 Data Transfer Objects (DTOs)
 
-### CreateMedicineRequestDto
+### BloodRequestDto
 
 ```csharp
-public class CreateMedicineRequestDto
+public class BloodRequestDto
 {
-    [Required(ErrorMessage = "Medicine name is required")]
-    [StringLength(100, MinimumLength = 3, 
-     ErrorMessage = "Medicine name must be between 3 and 100 characters")]
-    public string MedicineName { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Quantity is required")]
-    [Range(1, 1000, ErrorMessage = "Quantity must be between 1 and 1000")]
-    public int Quantity { get; set; }
-
-    [Required(ErrorMessage = "Dosage is required")]
-    [StringLength(50, ErrorMessage = "Dosage cannot exceed 50 characters")]
-    public string Dosage { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Priority is required")]
-    [RegularExpression("^(Low|Medium|High|Emergency)$", 
-     ErrorMessage = "Priority must be Low, Medium, High, or Emergency")]
-    public string Priority { get; set; } = "Medium";
-
-    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
-    public string? Notes { get; set; }
-
-    [StringLength(100, ErrorMessage = "Preferred pharmacy cannot exceed 100 characters")]
-    public string? PreferredPharmacy { get; set; }
-
-    [Required(ErrorMessage = "Urgency is required")]
-    [StringLength(20, ErrorMessage = "Urgency cannot exceed 20 characters")]
-    public string Urgency { get; set; } = "Normal";
-
-    public DateTime? RequiredByDate { get; set; }
-
-    [Required(ErrorMessage = "Patient ID is required")]
-    public int PatientId { get; set; }
+    public int Id { get; set; }
+    public string BloodType { get; set; } = string.Empty;
+    public string HospitalName { get; set; } = string.Empty;
+    public string UrgencyLevel { get; set; } = string.Empty;
+    public string ContactNumber { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 }
 ```
 
-### MedicineRequestDto
+### CreateBloodRequestDto
 
 ```csharp
-public class MedicineRequestDto
+public class CreateBloodRequestDto
 {
-    public int MedicineRequestId { get; set; }
-    public string MedicineName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
-    public string Dosage { get; set; } = string.Empty;
-    public string Priority { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public string? Notes { get; set; }
-    public string? PreferredPharmacy { get; set; }
-    public string Urgency { get; set; } = string.Empty;
-    public DateTime? RequiredByDate { get; set; }
-    public DateTime? FulfilledDate { get; set; }
-    public int PatientId { get; set; }
-    public string PatientName { get; set; } = string.Empty;
-    public DateTime RequestDate { get; set; }
-    public DateTime? UpdatedAt { get; set; }
-    public bool IsUrgent { get; set; }
-    public int DaysPending { get; set; }
-    public int TransactionCount { get; set; }
-}
-```
+    [Required]
+    [RegularExpression("^(A|B|AB|O)[+-]$", 
+     ErrorMessage = "Invalid blood type (e.g., A+, O-)")]
+    public string BloodType { get; set; } = string.Empty;
 
-### MedicineRequestFilterDto
+    [Required]
+    [StringLength(100, MinimumLength = 2)]
+    public string HospitalName { get; set; } = string.Empty;
 
-```csharp
-public class MedicineRequestFilterDto
-{
-    public string? Search { get; set; }
-    public string? MedicineName { get; set; }
-    public string? Status { get; set; }
-    public string? Priority { get; set; }
-    public string? Urgency { get; set; }
-    public int? PatientId { get; set; }
-    public bool? IsUrgent { get; set; }
-    public DateTime? RequestDateFrom { get; set; }
-    public DateTime? RequestDateTo { get; set; }
-    public DateTime? RequiredByDateFrom { get; set; }
-    public DateTime? RequiredByDateTo { get; set; }
+    [Required]
+    [Phone]
+    public string ContactNumber { get; set; } = string.Empty;
 
-    // Pagination
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 20;
-
-    // Sorting
-    public string? SortBy { get; set; }
-    public bool SortDesc { get; set; } = false;
-}
-```
-
-### UpdateMedicineRequestDto
-
-```csharp
-public class UpdateMedicineRequestDto
-{
-    [StringLength(100, MinimumLength = 3, 
-     ErrorMessage = "Medicine name must be between 3 and 100 characters")]
-    public string? MedicineName { get; set; }
-
-    [Range(1, 1000, ErrorMessage = "Quantity must be between 1 and 1000")]
-    public int? Quantity { get; set; }
-
-    [StringLength(50, ErrorMessage = "Dosage cannot exceed 50 characters")]
-    public string? Dosage { get; set; }
-
-    [RegularExpression("^(Low|Medium|High|Emergency)$", 
-     ErrorMessage = "Priority must be Low, Medium, High, or Emergency")]
-    public string? Priority { get; set; }
-
-    [RegularExpression("^(Pending|Approved|InProgress|Fulfilled|Cancelled)$", 
-     ErrorMessage = "Invalid status")]
-    public string? Status { get; set; }
-
-    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
-    public string? Notes { get; set; }
-
-    [StringLength(100, ErrorMessage = "Preferred pharmacy cannot exceed 100 characters")]
-    public string? PreferredPharmacy { get; set; }
-
-    [StringLength(20, ErrorMessage = "Urgency cannot exceed 20 characters")]
-    public string? Urgency { get; set; }
-
-    public DateTime? RequiredByDate { get; set; }
-    public DateTime? FulfilledDate { get; set; }
-}
-```
-
-### UpdateMedicineRequestStatusDto
-
-```csharp
-public class UpdateMedicineRequestStatusDto
-{
-    [Required(ErrorMessage = "Status is required")]
-    [RegularExpression("^(Pending|Approved|InProgress|Fulfilled|Cancelled)$", 
-     ErrorMessage = "Invalid status")]
-    public string Status { get; set; } = string.Empty;
-
-    [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
-    public string? Notes { get; set; }
-}
-```
-
-### MedicineRequestStatsDto
-
-```csharp
-public class MedicineRequestStatsDto
-{
-    public int TotalRequests { get; set; }
-    public int PendingRequests { get; set; }
-    public int ApprovedRequests { get; set; }
-    public int InProgressRequests { get; set; }
-    public int FulfilledRequests { get; set; }
-    public int CancelledRequests { get; set; }
-    public int UrgentRequests { get; set; }
-    public int EmergencyRequests { get; set; }
-    public Dictionary<string, int> StatusCount { get; set; } = new();
-    public Dictionary<string, int> PriorityCount { get; set; } = new();
-    public int AverageDaysPending { get; set; }
-    public int OverdueRequests { get; set; }
+    [RegularExpression("^(Low|Medium|High|Critical)$")]
+    public string UrgencyLevel { get; set; } = "High";
 }
 ```
 
@@ -874,146 +225,94 @@ public class MedicineRequestStatsDto
 
 ## 🔧 Service Layer
 
-### IMedicineRequestService Interface
+### IBloodBankService Interface
 
 ```csharp
-public interface IMedicineRequestService
+public interface IBloodBankService
 {
-    Task<PagedResult<MedicineRequestDto>> GetMedicineRequestsAsync(
-        MedicineRequestFilterDto filter);
-    
-    Task<MedicineRequestDto?> GetMedicineRequestByIdAsync(int id);
-    
-    Task<MedicineRequestDto> CreateMedicineRequestAsync(
-        CreateMedicineRequestDto createMedicineRequestDto);
-    
-    Task<MedicineRequestDto?> UpdateMedicineRequestAsync(
-        int id, UpdateMedicineRequestDto updateMedicineRequestDto);
-    
-    Task<bool> DeleteMedicineRequestAsync(int id);
-    
-    Task<MedicineRequestDto?> UpdateStatusAsync(
-        int id, UpdateMedicineRequestStatusDto updateStatusDto);
-    
-    Task<MedicineRequestStatsDto> GetMedicineRequestStatsAsync();
-    
-    Task<IEnumerable<MedicineRequestDto>> GetUrgentMedicineRequestsAsync();
-    
-    Task<IEnumerable<MedicineRequestDto>> GetOverdueMedicineRequestsAsync();
-    
-    Task<IEnumerable<MedicineRequestDto>> GetMedicineRequestsByPatientAsync(int patientId);
-    
-    Task<bool> FulfillMedicineRequestAsync(int id);
-    
-    Task<bool> CancelMedicineRequestAsync(int id);
+    Task<BloodRequestDto> CreateRequestAsync(CreateBloodRequestDto dto, int userId);
+    Task<List<BloodRequestDto>> GetActiveRequestsAsync();
 }
 ```
 
 ### Key Service Methods
 
-#### CreateMedicineRequestAsync
+#### CreateRequestAsync
 
 ```csharp
-public async Task<MedicineRequestDto> CreateMedicineRequestAsync(
-    CreateMedicineRequestDto createMedicineRequestDto)
+public async Task<BloodRequestDto> CreateRequestAsync(CreateBloodRequestDto dto, int userId)
 {
-    // Patient validation
-    var patient = await _context.Patients
-        .Include(p => p.User)
-        .FirstOrDefaultAsync(p => p.PatientId == createMedicineRequestDto.PatientId);
-    
-    if (patient == null)
-        throw new ArgumentException(
-            $"Patient with ID {createMedicineRequestDto.PatientId} not found");
-    
-    // Create medicine request
-    var medicineRequest = new MedicineRequest
+    // Create blood request entity
+    var request = new BloodRequest
     {
-        MedicineName = createMedicineRequestDto.MedicineName,
-        Quantity = createMedicineRequestDto.Quantity,
-        Dosage = createMedicineRequestDto.Dosage,
-        Priority = createMedicineRequestDto.Priority,
-        Status = "Pending",
-        Notes = createMedicineRequestDto.Notes,
-        PreferredPharmacy = createMedicineRequestDto.PreferredPharmacy,
-        Urgency = createMedicineRequestDto.Urgency,
-        RequiredByDate = createMedicineRequestDto.RequiredByDate,
-        PatientId = createMedicineRequestDto.PatientId,
-        RequestDate = DateTime.UtcNow
+        BloodType = dto.BloodType,
+        HospitalName = dto.HospitalName,
+        ContactNumber = dto.ContactNumber,
+        UrgencyLevel = dto.UrgencyLevel,
+        RequesterId = userId,
+        CreatedAt = DateTime.UtcNow,
+        IsFulfilled = false
     };
-    
-    _context.MedicineRequests.Add(medicineRequest);
+
+    _context.BloodRequests.Add(request);
     await _context.SaveChangesAsync();
-    
-    // Log and notify
+
+    // Log emergency request
     _logger.LogInformation(
-        "Medicine request created for patient {PatientName}: {MedicineName}",
-        $"{patient.User.FirstName} {patient.User.LastName}", 
-        medicineRequest.MedicineName);
-    
+        "Emergency blood request created: {BloodType} at {HospitalName} by user {UserId}",
+        dto.BloodType, dto.HospitalName, userId);
+
+    // Trigger notifications to potential donors
+    await TriggerDonorNotificationsAsync(request);
+
     // Return DTO
-    return new MedicineRequestDto
+    return new BloodRequestDto
     {
-        MedicineRequestId = medicineRequest.MedicineRequestId,
-        MedicineName = medicineRequest.MedicineName,
-        Quantity = medicineRequest.Quantity,
-        Dosage = medicineRequest.Dosage,
-        Priority = medicineRequest.Priority,
-        Status = medicineRequest.Status,
-        Notes = medicineRequest.Notes,
-        PreferredPharmacy = medicineRequest.PreferredPharmacy,
-        Urgency = medicineRequest.Urgency,
-        RequiredByDate = medicineRequest.RequiredByDate,
-        PatientId = medicineRequest.PatientId,
-        PatientName = $"{patient.User.FirstName} {patient.User.LastName}",
-        RequestDate = medicineRequest.RequestDate,
-        IsUrgent = medicineRequest.IsUrgent,
-        DaysPending = medicineRequest.DaysPending,
-        TransactionCount = 0
+        Id = request.Id,
+        BloodType = request.BloodType,
+        HospitalName = request.HospitalName,
+        ContactNumber = request.ContactNumber,
+        UrgencyLevel = request.UrgencyLevel,
+        CreatedAt = request.CreatedAt
     };
 }
 ```
 
-#### GetMedicineRequestStatsAsync
+#### GetActiveRequestsAsync
 
 ```csharp
-public async Task<MedicineRequestStatsDto> GetMedicineRequestStatsAsync()
+public async Task<List<BloodRequestDto>> GetActiveRequestsAsync()
 {
-    var medicineRequests = await _context.MedicineRequests.ToListAsync();
-    
-    var statusCount = await _context.MedicineRequests
-        .GroupBy(mr => mr.Status)
-        .Select(g => new { Status = g.Key, Count = g.Count() })
-        .ToDictionaryAsync(x => x.Status, x => x.Count);
-    
-    var priorityCount = await _context.MedicineRequests
-        .GroupBy(mr => mr.Priority)
-        .Select(g => new { Priority = g.Key, Count = g.Count() })
-        .ToDictionaryAsync(x => x.Priority, x => x.Count);
-    
-    var averageDaysPending = medicineRequests.Any() ?
-        (int)medicineRequests.Average(mr => mr.DaysPending) : 0;
-    
-    var overdueRequests = medicineRequests.Count(mr =>
-        mr.RequiredByDate.HasValue &&
-        mr.RequiredByDate.Value < DateTime.UtcNow &&
-        mr.Status != "Fulfilled" &&
-        mr.Status != "Cancelled");
-    
-    return new MedicineRequestStatsDto
+    var activeRequests = await _context.BloodRequests
+        .Where(b => !b.IsFulfilled)
+        .OrderByDescending(b => b.CreatedAt)
+        .Select(b => new BloodRequestDto
+        {
+            Id = b.Id,
+            BloodType = b.BloodType,
+            HospitalName = b.HospitalName,
+            ContactNumber = b.ContactNumber,
+            UrgencyLevel = b.UrgencyLevel,
+            CreatedAt = b.CreatedAt
+        })
+        .ToListAsync();
+
+    // Add urgency-based sorting (Critical first)
+    return activeRequests
+        .OrderByDescending(r => GetUrgencyPriority(r.UrgencyLevel))
+        .ThenByDescending(r => r.CreatedAt)
+        .ToList();
+}
+
+private int GetUrgencyPriority(string urgencyLevel)
+{
+    return urgencyLevel switch
     {
-        TotalRequests = medicineRequests.Count,
-        PendingRequests = medicineRequests.Count(mr => mr.Status == "Pending"),
-        ApprovedRequests = medicineRequests.Count(mr => mr.Status == "Approved"),
-        InProgressRequests = medicineRequests.Count(mr => mr.Status == "InProgress"),
-        FulfilledRequests = medicineRequests.Count(mr => mr.Status == "Fulfilled"),
-        CancelledRequests = medicineRequests.Count(mr => mr.Status == "Cancelled"),
-        UrgentRequests = medicineRequests.Count(mr => mr.Priority == "High"),
-        EmergencyRequests = medicineRequests.Count(mr => mr.Priority == "Emergency"),
-        StatusCount = statusCount,
-        PriorityCount = priorityCount,
-        AverageDaysPending = averageDaysPending,
-        OverdueRequests = overdueRequests
+        "Critical" => 4,
+        "High" => 3,
+        "Medium" => 2,
+        "Low" => 1,
+        _ => 0
     };
 }
 ```
@@ -1022,94 +321,79 @@ public async Task<MedicineRequestStatsDto> GetMedicineRequestStatsAsync()
 
 ## 🏗️ Architecture Patterns
 
-### Domain-Driven Design
+### Emergency Response Pattern
 
 ```csharp
-public class MedicineRequest : IAggregateRoot
+public class BloodRequestEmergencyHandler
 {
-    public int MedicineRequestId { get; private set; }
-    public string MedicineName { get; private set; }
-    public string Priority { get; private set; }
-    public string Status { get; private set; }
-    public bool IsUrgent { get; private set; }
-    public DateTime? RequiredByDate { get; private set; }
-    
-    public void UpdatePriority(string priority)
+    public async Task<EmergencyResponse> HandleBloodRequestAsync(BloodRequest request)
     {
-        if (!IsValidPriority(priority))
-            throw new ArgumentException("Invalid priority level");
+        var response = new EmergencyResponse();
         
-        Priority = priority;
-        IsUrgent = priority == "High" || priority == "Emergency";
-        AddDomainEvent(new MedicineRequestPriorityUpdatedEvent(this));
-    }
-    
-    public void UpdateStatus(string status, string notes = null)
-    {
-        if (!IsValidStatusTransition(Status, status))
-            throw new InvalidOperationException("Invalid status transition");
-        
-        Status = status;
-        
-        if (status == "Fulfilled")
-            FulfilledDate = DateTime.UtcNow;
-        
-        AddDomainEvent(new MedicineRequestStatusUpdatedEvent(this, notes));
-    }
-    
-    public void MarkAsUrgent(string reason)
-    {
-        if (Priority != "High" && Priority != "Emergency")
+        // Step 1: Validate urgency
+        if (request.UrgencyLevel == "Critical")
         {
-            Priority = "Emergency";
-            IsUrgent = true;
-            AddDomainEvent(new MedicineRequestEscalatedEvent(this, reason));
+            response.EscalationLevel = EmergencyEscalation.Immediate;
+            
+            // Notify hospital emergency team
+            await NotifyEmergencyTeamAsync(request);
+            
+            // Alert nearby blood banks
+            await AlertBloodBanksAsync(request);
+            
+            // Update emergency dashboard
+            await UpdateEmergencyDashboardAsync(request);
         }
-    }
-    
-    private bool IsValidPriority(string priority)
-    {
-        var validPriorities = new[] { "Low", "Medium", "High", "Emergency" };
-        return validPriorities.Contains(priority);
-    }
-    
-    private bool IsValidStatusTransition(string currentStatus, string newStatus)
-    {
-        var validTransitions = new Dictionary<string, string[]>
+        
+        // Step 2: Find potential donors
+        var potentialDonors = await FindCompatibleDonorsAsync(request.BloodType);
+        
+        // Step 3: Send notifications
+        foreach (var donor in potentialDonors)
         {
-            ["Pending"] = new[] { "Approved", "Cancelled" },
-            ["Approved"] = new[] { "InProgress", "Cancelled" },
-            ["InProgress"] = new[] { "Fulfilled", "Cancelled" },
-            ["Fulfilled"] = new string[0],
-            ["Cancelled"] = new string[0]
+            await SendDonorNotificationAsync(donor, request);
+        }
+        
+        // Step 4: Log emergency action
+        await LogEmergencyActionAsync(request, potentialDonors.Count);
+        
+        return response;
+    }
+    
+    private async Task<List<User>> FindCompatibleDonorsAsync(string requiredBloodType)
+    {
+        // Find users with compatible blood types
+        var compatibleTypes = GetCompatibleBloodTypes(requiredBloodType);
+        
+        return await _context.Users
+            .Where(u => u.BloodType != null && compatibleTypes.Contains(u.BloodType))
+            .Where(u => u.IsDonorEligible)
+            .Where(u => u.LastDonationDate < DateTime.UtcNow.AddMonths(-3) || 
+                       u.LastDonationDate == null)
+            .OrderByDescending(u => u.DonationWillingnessScore)
+            .Take(50) // Limit to top 50 potential donors
+            .ToListAsync();
+    }
+    
+    private List<string> GetCompatibleBloodTypes(string requiredType)
+    {
+        // Blood type compatibility logic
+        var compatibilityMap = new Dictionary<string, List<string>>
+        {
+            ["O-"] = new List<string> { "O-" },
+            ["O+"] = new List<string> { "O-", "O+" },
+            ["A-"] = new List<string> { "O-", "A-" },
+            ["A+"] = new List<string> { "O-", "O+", "A-", "A+" },
+            ["B-"] = new List<string> { "O-", "B-" },
+            ["B+"] = new List<string> { "O-", "O+", "B-", "B+" },
+            ["AB-"] = new List<string> { "O-", "A-", "B-", "AB-" },
+            ["AB+"] = new List<string> { "O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+" }
         };
         
-        return validTransitions[currentStatus].Contains(newStatus);
+        return compatibilityMap.TryGetValue(requiredType, out var compatibleTypes) 
+            ? compatibleTypes 
+            : new List<string>();
     }
-}
-```
-
-### CQRS Pattern for Medicine Requests
-
-```csharp
-public interface IMedicineRequestQueryService
-{
-    Task<MedicineRequestDetailDto> GetMedicineRequestDetailsAsync(int requestId);
-    Task<PagedResult<MedicineRequestSearchResultDto>> SearchMedicineRequestsAsync(
-        MedicineRequestSearchQuery query);
-    Task<IEnumerable<MedicineRequestTimelineDto>> GetMedicineRequestTimelineAsync(
-        int requestId);
-    Task<MedicineRequestAnalyticsDto> GetMedicineRequestAnalyticsAsync(
-        AnalyticsQuery query);
-}
-
-public interface IMedicineRequestCommandService
-{
-    Task<int> CreateMedicineRequestAsync(CreateMedicineRequestCommand command);
-    Task UpdateMedicineRequestAsync(UpdateMedicineRequestCommand command);
-    Task UpdateMedicineRequestStatusAsync(UpdateStatusCommand command);
-    Task FulfillMedicineRequestAsync(FulfillMedicineRequestCommand command);
-    Task CancelMedicineRequestAsync(CancelMedicineRequestCommand command);
 }
 ```
 
@@ -1117,39 +401,52 @@ public interface IMedicineRequestCommandService
 
 ## 🔒 Security & Privacy
 
-### Medical Data Protection
+### Emergency Data Protection
 
 ```csharp
-public class MedicineRequestProtectionService
+public class BloodRequestSecurityService
 {
-    private readonly IDataProtector _protector;
-    
-    public MedicineRequestProtectionService(IDataProtectionProvider provider)
+    public string SanitizeContactInfo(string contactNumber)
     {
-        _protector = provider.CreateProtector("MedicineRequests");
-    }
-    
-    public string ProtectSensitiveNotes(string notes)
-    {
-        // Encrypt sensitive medical notes
-        return _protector.Protect(notes);
-    }
-    
-    public string UnprotectSensitiveNotes(string protectedNotes)
-    {
-        // Decrypt for authorized access
-        return _protector.Unprotect(protectedNotes);
-    }
-    
-    public string MaskPatientInfo(string patientInfo)
-    {
-        // Display masked version for privacy
-        if (string.IsNullOrEmpty(patientInfo) || patientInfo.Length < 3)
-            return "***";
+        // For public display, show limited contact info
+        if (string.IsNullOrEmpty(contactNumber) || contactNumber.Length < 4)
+            return "***-***-****";
         
-        var visiblePart = patientInfo.Substring(0, Math.Min(2, patientInfo.Length));
-        var maskedPart = new string('*', Math.Max(patientInfo.Length - 2, 0));
-        return $"{visiblePart}{maskedPart}";
+        // Keep last 4 digits visible for verification
+        var lastFour = contactNumber.Length >= 4 
+            ? contactNumber.Substring(contactNumber.Length - 4) 
+            : contactNumber;
+        
+        return $"***-***-{lastFour}";
+    }
+    
+    public string MaskRequesterInfo(int requesterId)
+    {
+        // For privacy, don't expose requester identity publicly
+        return $"Emergency Request #{requesterId % 10000:0000}";
+    }
+    
+    public bool CanAccessRequesterDetails(int userId, BloodRequest request)
+    {
+        // Only allow access to requester details for:
+        // 1. The requester themselves
+        // 2. System administrators
+        // 3. Emergency response team members
+        // 4. Verified healthcare providers
+        
+        if (userId == request.RequesterId)
+            return true;
+        
+        if (_userService.IsAdmin(userId))
+            return true;
+        
+        if (_userService.IsEmergencyTeamMember(userId))
+            return true;
+        
+        if (_userService.IsVerifiedHealthcareProvider(userId))
+            return true;
+        
+        return false;
     }
 }
 ```
@@ -1157,55 +454,42 @@ public class MedicineRequestProtectionService
 ### Role-Based Access Control
 
 ```csharp
-public class MedicineRequestAuthorizationHandler 
-    : AuthorizationHandler<MedicineRequestAccessRequirement>
+public class BloodBankAuthorizationHandler 
+    : AuthorizationHandler<BloodBankAccessRequirement>
 {
     protected override Task HandleRequirementAsync(
         AuthorizationHandlerContext context,
-        MedicineRequestAccessRequirement requirement)
+        BloodBankAccessRequirement requirement)
     {
         var user = context.User;
-        var requestId = requirement.RequestId;
+        var operation = requirement.Operation;
         
-        // Admin has full access
-        if (user.IsInRole("Admin"))
+        // Public can view active requests
+        if (operation == "ViewActive" && user.Identity?.IsAuthenticated != true)
         {
             context.Succeed(requirement);
             return Task.CompletedTask;
         }
         
-        // Manager can access most operations
-        if (user.IsInRole("Manager") && requirement.Operation != "Delete")
+        // Authenticated users can create requests
+        if (operation == "Create" && user.Identity?.IsAuthenticated == true)
         {
             context.Succeed(requirement);
             return Task.CompletedTask;
         }
         
-        // Doctor can access their patients' requests
-        if (user.IsInRole("Doctor"))
+        // Admin/Manager/Doctor have full access
+        if (user.IsInRole("Admin") || user.IsInRole("Manager") || user.IsInRole("Doctor"))
         {
-            var doctorId = user.GetDoctorId();
-            var patientDoctorId = GetPatientDoctorId(requestId);
-            
-            if (doctorId == patientDoctorId)
-            {
-                context.Succeed(requirement);
-                return Task.CompletedTask;
-            }
+            context.Succeed(requirement);
+            return Task.CompletedTask;
         }
         
-        // Patient can access their own requests
-        if (user.IsInRole("Patient"))
+        // Patients can create and view their own requests
+        if (user.IsInRole("Patient") && operation != "Delete")
         {
-            var patientId = user.GetPatientId();
-            var requestPatientId = GetRequestPatientId(requestId);
-            
-            if (patientId == requestPatientId && 
-                requirement.Operation != "Delete")
-            {
-                context.Succeed(requirement);
-                return Task.CompletedTask;
-            }
+            context.Succeed(requirement);
+            return Task.CompletedTask;
         }
         
         return Task.CompletedTask;
@@ -1217,135 +501,59 @@ public class MedicineRequestAuthorizationHandler
 
 ## ⚡ Performance Optimization
 
-### Database Indexing Strategy
-
-```sql
--- Essential indexes for MedicineRequests table
-CREATE INDEX IX_MedicineRequests_PatientId ON MedicineRequests(PatientId);
-CREATE INDEX IX_MedicineRequests_Status ON MedicineRequests(Status);
-CREATE INDEX IX_MedicineRequests_Priority ON MedicineRequests(Priority);
-CREATE INDEX IX_MedicineRequests_RequiredByDate ON MedicineRequests(RequiredByDate);
-CREATE INDEX IX_MedicineRequests_RequestDate ON MedicineRequests(RequestDate);
-CREATE INDEX IX_MedicineRequests_FulfilledDate ON MedicineRequests(FulfilledDate);
-CREATE INDEX IX_MedicineRequests_IsUrgent ON MedicineRequests(
-    CASE WHEN Priority IN ('High', 'Emergency') THEN 1 ELSE 0 END
-);
-
--- Composite indexes for common queries
-CREATE INDEX IX_MedicineRequests_Search ON MedicineRequests(
-    Status, Priority, RequestDate, PatientId
-);
-CREATE INDEX IX_MedicineRequests_UrgentOverdue ON MedicineRequests(
-    Priority, RequiredByDate, Status
-) WHERE Status NOT IN ('Fulfilled', 'Cancelled');
-```
-
-### Caching Strategy
+### Real-Time Notification System
 
 ```csharp
-public class MedicineRequestCacheService
+public class BloodRequestNotificationService
 {
-    private readonly IMemoryCache _memoryCache;
-    private readonly IDistributedCache _distributedCache;
+    private readonly IHubContext<EmergencyHub> _hubContext;
+    private readonly IPushNotificationService _pushService;
     
-    public async Task<MedicineRequestDto> GetMedicineRequestWithCacheAsync(int requestId)
+    public async Task BroadcastBloodRequestAsync(BloodRequestDto request)
     {
-        var cacheKey = $"medicinerequest_{requestId}";
+        // 1. WebSocket broadcast for real-time dashboards
+        await _hubContext.Clients.All.SendAsync("NewBloodRequest", request);
         
-        // Try memory cache first
-        if (_memoryCache.TryGetValue(cacheKey, out MedicineRequestDto cachedRequest))
-            return cachedRequest;
-        
-        // Try distributed cache
-        var distributedCacheData = await _distributedCache.GetStringAsync(cacheKey);
-        if (distributedCacheData != null)
+        // 2. Push notifications to mobile apps
+        var emergencyMessage = new PushNotification
         {
-            var request = JsonSerializer.Deserialize<MedicineRequestDto>(distributedCacheData);
-            _memoryCache.Set(cacheKey, request, TimeSpan.FromMinutes(5));
-            return request;
+            Title = $"URGENT: {request.BloodType} Blood Needed",
+            Body = $"{request.HospitalName} needs {request.BloodType} blood immediately",
+            Data = new { RequestId = request.Id, BloodType = request.BloodType },
+            Priority = request.UrgencyLevel == "Critical" ? "high" : "normal",
+            Ttl = 3600 // 1 hour time-to-live
+        };
+        
+        // Send to all users with compatible blood types
+        var compatibleUsers = await GetCompatibleUsersAsync(request.BloodType);
+        await _pushService.SendToUsersAsync(emergencyMessage, compatibleUsers);
+        
+        // 3. SMS alerts for critical cases
+        if (request.UrgencyLevel == "Critical")
+        {
+            await SendEmergencySmsAlertsAsync(request);
         }
         
-        // Load from database
-        var request = await LoadMedicineRequestFromDatabaseAsync(requestId);
-        
-        // Cache in both memory and distributed cache
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(15))
-            .SetSlidingExpiration(TimeSpan.FromMinutes(5));
-        
-        _memoryCache.Set(cacheKey, request, cacheOptions);
-        
-        await _distributedCache.SetStringAsync(
-            cacheKey,
-            JsonSerializer.Serialize(request),
-            new DistributedCacheEntryOptions 
-            { 
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30) 
-            });
-        
-        return request;
+        // 4. Email notifications
+        await SendEmailNotificationsAsync(request);
     }
     
-    public async Task InvalidateMedicineRequestCacheAsync(int requestId)
+    private async Task SendEmergencySmsAlertsAsync(BloodRequestDto request)
     {
-        var cacheKey = $"medicinerequest_{requestId}";
-        _memoryCache.Remove(cacheKey);
-        await _distributedCache.RemoveAsync(cacheKey);
-    }
-}
-```
-
-### Query Optimization Techniques
-
-```csharp
-public class OptimizedMedicineRequestQuery
-{
-    public async Task<PagedResult<MedicineRequestSearchResultDto>> 
-        SearchMedicineRequestsOptimizedAsync(MedicineRequestSearchQuery query)
-    {
-        // Use compiled query for performance
-        var compiledQuery = EF.CompileAsyncQuery(
-            (ApplicationDbContext context, string medicineName, string status, 
-             string priority, int? patientId) =>
-            context.MedicineRequests
-                .AsNoTracking()
-                .Where(mr =>
-                    (string.IsNullOrEmpty(medicineName) || 
-                     mr.MedicineName.Contains(medicineName)) &&
-                    (string.IsNullOrEmpty(status) || mr.Status == status) &&
-                    (string.IsNullOrEmpty(priority) || mr.Priority == priority) &&
-                    (!patientId.HasValue || mr.PatientId == patientId.Value))
-                .Select(mr => new MedicineRequestSearchResultDto
-                {
-                    MedicineRequestId = mr.MedicineRequestId,
-                    MedicineName = mr.MedicineName,
-                    Quantity = mr.Quantity,
-                    Priority = mr.Priority,
-                    Status = mr.Status,
-                    RequiredByDate = mr.RequiredByDate,
-                    PatientId = mr.PatientId,
-                    RequestDate = mr.RequestDate,
-                    IsUrgent = mr.IsUrgent
-                })
-        );
+        var nearbyDonors = await GetNearbyDonorsAsync(request.HospitalName, 50); // 50km radius
         
-        var results = await compiledQuery(
-            _context, query.MedicineName, query.Status, 
-            query.Priority, query.PatientId)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync();
-        
-        var totalCount = await _context.MedicineRequests
-            .CountAsync(mr =>
-                (string.IsNullOrEmpty(query.MedicineName) || 
-                 mr.MedicineName.Contains(query.MedicineName)) &&
-                (string.IsNullOrEmpty(query.Status) || mr.Status == query.Status) &&
-                (string.IsNullOrEmpty(query.Priority) || mr.Priority == query.Priority) &&
-                (!query.PatientId.HasValue || mr.PatientId == query.PatientId.Value));
-        
-        return new PagedResult<MedicineRequestSearchResultDto>(
-            results, totalCount, query.Page, query.PageSize);
+        foreach (var donor in nearbyDonors)
+        {
+            var sms = new SmsMessage
+            {
+                To = donor.PhoneNumber,
+                Message = $"EMERGENCY: {request.HospitalName} needs {request.BloodType} blood. " +
+                         $"Urgency: {request.UrgencyLevel}. " +
+                         $"Contact: {request.ContactNumber}"
+            };
+            
+            await _smsService.SendAsync(sms);
+        }
     }
 }
 ```
@@ -1354,145 +562,101 @@ public class OptimizedMedicineRequestQuery
 
 ## 🔗 Integration Points
 
-### With Pharmacy Inventory System
+### With Hospital Emergency Systems
 
 ```csharp
-public class PharmacyIntegrationService
+public class HospitalIntegrationService
 {
-    public async Task<InventoryCheckResult> CheckMedicineAvailabilityAsync(
-        string medicineName, int quantity, string pharmacyId = null)
+    public async Task<HospitalResponse> IntegrateWithHospitalAsync(BloodRequest request)
     {
-        var medicineRequest = new MedicineAvailabilityRequest
+        // Get hospital details
+        var hospital = await _hospitalService
+            .GetHospitalByNameAsync(request.HospitalName);
+        
+        if (hospital == null)
+            return new HospitalResponse { Success = false, Error = "Hospital not found" };
+        
+        // Create emergency ticket in hospital system
+        var emergencyTicket = new EmergencyTicket
         {
-            MedicineName = medicineName,
-            Quantity = quantity,
-            Priority = "Normal",
-            RequestDate = DateTime.UtcNow
+            TicketId = $"BLOOD-{request.Id:000000}",
+            BloodType = request.BloodType,
+            Urgency = request.UrgencyLevel,
+            Requester = await _userService.GetUserByIdAsync(request.RequesterId),
+            Hospital = hospital,
+            CreatedAt = DateTime.UtcNow
         };
         
-        if (!string.IsNullOrEmpty(pharmacyId))
-            medicineRequest.PreferredPharmacyId = pharmacyId;
+        // Submit to hospital emergency system
+        var hospitalResponse = await _hospitalClient
+            .CreateEmergencyTicketAsync(emergencyTicket);
         
-        // Call pharmacy inventory API
-        var response = await _pharmacyClient.CheckAvailabilityAsync(medicineRequest);
-        
-        return new InventoryCheckResult
+        if (hospitalResponse.Success)
         {
-            IsAvailable = response.IsAvailable,
-            AvailableQuantity = response.AvailableQuantity,
-            EstimatedDeliveryTime = response.EstimatedDeliveryTime,
-            AlternativePharmacies = response.AlternativePharmacies,
-            AlternativeMedicines = response.AlternativeMedicines
-        };
-    }
-    
-    public async Task<FulfillmentResult> FulfillMedicineRequestAsync(
-        int medicineRequestId, string pharmacyId)
-    {
-        var medicineRequest = await _medicineRequestService
-            .GetMedicineRequestByIdAsync(medicineRequestId);
+            // Update blood request with hospital reference
+            await UpdateBloodRequestWithHospitalRefAsync(
+                request.Id, hospitalResponse.TicketNumber);
+            
+            // Notify hospital emergency department
+            await NotifyHospitalEmergencyDepartmentAsync(
+                hospital, request, hospitalResponse.TicketNumber);
+        }
         
-        if (medicineRequest == null)
-            throw new ArgumentException("Medicine request not found");
-        
-        var fulfillmentRequest = new PharmacyFulfillmentRequest
-        {
-            MedicineRequestId = medicineRequestId,
-            MedicineName = medicineRequest.MedicineName,
-            Quantity = medicineRequest.Quantity,
-            Dosage = medicineRequest.Dosage,
-            PatientId = medicineRequest.PatientId,
-            PatientName = medicineRequest.PatientName,
-            DeliveryAddress = await GetPatientDeliveryAddressAsync(
-                medicineRequest.PatientId),
-            Urgency = medicineRequest.Urgency,
-            RequiredByDate = medicineRequest.RequiredByDate
-        };
-        
-        // Submit to pharmacy system
-        var fulfillmentResponse = await _pharmacyClient
-            .SubmitFulfillmentRequestAsync(fulfillmentRequest);
-        
-        // Update medicine request status
-        await _medicineRequestService.UpdateStatusAsync(
-            medicineRequestId, 
-            new UpdateMedicineRequestStatusDto 
-            { 
-                Status = "InProgress",
-                Notes = $"Submitted to pharmacy: {pharmacyId}. " +
-                       $"Tracking: {fulfillmentResponse.TrackingNumber}"
-            });
-        
-        return fulfillmentResponse;
+        return hospitalResponse;
     }
 }
 ```
 
-### With Prescription Management System
+### With Blood Donor Registry
 
 ```csharp
-public class PrescriptionIntegrationService
+public class DonorRegistryIntegrationService
 {
-    public async Task<PrescriptionValidationResult> ValidateMedicineRequestAsync(
-        CreateMedicineRequestDto requestDto)
+    public async Task<DonorMatchResult> FindPotentialDonorsAsync(BloodRequest request)
     {
-        // Check for drug interactions
-        var interactions = await _drugInteractionService
-            .CheckInteractionsAsync(requestDto.MedicineName, requestDto.PatientId);
-        
-        // Validate dosage against patient data
-        var dosageValidation = await _dosageValidator
-            .ValidateDosageAsync(requestDto.Dosage, requestDto.PatientId);
-        
-        // Check for patient allergies
-        var allergyCheck = await _allergyService
-            .CheckMedicineAllergiesAsync(requestDto.MedicineName, requestDto.PatientId);
-        
-        return new PrescriptionValidationResult
+        // Query donor registry for compatible donors
+        var registryQuery = new DonorRegistryQuery
         {
-            IsValid = interactions.IsSafe && 
-                     dosageValidation.IsValid && 
-                     allergyCheck.IsSafe,
-            DrugInteractions = interactions,
-            DosageValidation = dosageValidation,
-            AllergyCheck = allergyCheck,
-            Recommendations = GenerateRecommendations(
-                interactions, dosageValidation, allergyCheck)
-        };
-    }
-    
-    public async Task<string> GeneratePrescriptionPdfAsync(int medicineRequestId)
-    {
-        var medicineRequest = await _medicineRequestService
-            .GetMedicineRequestByIdAsync(medicineRequestId);
-        
-        var patient = await _patientService
-            .GetPatientByIdAsync(medicineRequest.PatientId);
-        
-        var doctor = await _doctorService
-            .GetDoctorByPatientIdAsync(medicineRequest.PatientId);
-        
-        var prescription = new PrescriptionDocument
-        {
-            PrescriptionId = $"RX-{medicineRequestId:000000}",
-            IssueDate = DateTime.UtcNow,
-            Patient = patient,
-            Doctor = doctor,
-            MedicineRequests = new List<MedicineRequestDto> { medicineRequest },
-            Instructions = GeneratePrescriptionInstructions(medicineRequest),
-            RefillsAllowed = CalculateRefills(medicineRequest),
-            ExpiryDate = DateTime.UtcNow.AddDays(30)
+            BloodType = request.BloodType,
+            Location = request.HospitalName,
+            RadiusKm = 100, // Search within 100km radius
+            MinDonorScore = 50,
+            LastDonationBefore = DateTime.UtcNow.AddMonths(-3),
+            EmergencyPriority = request.UrgencyLevel == "Critical"
         };
         
-        // Generate PDF document
-        var pdfBytes = await _pdfGenerator
-            .GeneratePrescriptionPdfAsync(prescription);
+        var registryResponse = await _donorRegistryClient
+            .SearchDonorsAsync(registryQuery);
         
-        // Store in document repository
-        var documentId = await _documentRepository
-            .StorePrescriptionAsync(pdfBytes, medicineRequestId);
+        // Process and rank donors
+        var rankedDonors = registryResponse.Donors
+            .OrderByDescending(d => d.CompatibilityScore)
+            .ThenBy(d => d.DistanceKm)
+            .ThenByDescending(d => d.AvailabilityScore)
+            .Take(20) // Top 20 potential donors
+            .ToList();
         
-        return documentId;
+        // Create donor matches
+        var matches = rankedDonors.Select(donor => new DonorMatch
+        {
+            DonorId = donor.Id,
+            BloodType = donor.BloodType,
+            CompatibilityScore = donor.CompatibilityScore,
+            DistanceKm = donor.DistanceKm,
+            EstimatedTravelTime = CalculateTravelTime(donor.DistanceKm),
+            ContactInfo = await GetDonorContactInfoAsync(donor.Id),
+            WillingToDonate = await CheckDonorWillingnessAsync(donor.Id)
+        }).ToList();
+        
+        return new DonorMatchResult
+        {
+            RequestId = request.Id,
+            TotalMatches = matches.Count,
+            TopMatches = matches.Take(5).ToList(),
+            AllMatches = matches,
+            SearchRadiusKm = registryQuery.RadiusKm,
+            SearchTimestamp = DateTime.UtcNow
+        };
     }
 }
 ```
@@ -1504,45 +668,40 @@ public class PrescriptionIntegrationService
 ### Custom Exceptions
 
 ```csharp
-public class MedicineRequestException : Exception
+public class BloodBankException : Exception
 {
-    public MedicineRequestException(string message) : base(message) { }
+    public BloodBankException(string message) : base(message) { }
 }
 
-public class MedicineRequestNotFoundException : MedicineRequestException
+public class InvalidBloodTypeException : BloodBankException
 {
-    public MedicineRequestNotFoundException(int requestId)
-        : base($"Medicine request with ID {requestId} not found") { }
+    public InvalidBloodTypeException(string bloodType)
+        : base($"Invalid blood type: {bloodType}. Must be in format: A+, B-, O+, AB-, etc.") { }
 }
 
-public class InvalidMedicineRequestStatusException : MedicineRequestException
+public class EmergencyRequestLimitException : BloodBankException
 {
-    public InvalidMedicineRequestStatusException(string currentStatus, string newStatus)
-        : base($"Cannot transition from {currentStatus} to {newStatus}") { }
+    public EmergencyRequestLimitException(int userId)
+        : base($"User {userId} has reached the maximum number of emergency requests (3 per day)") { }
 }
 
-public class MedicineRequestAccessDeniedException : MedicineRequestException
+public class HospitalNotFoundException : BloodBankException
 {
-    public MedicineRequestAccessDeniedException(int requestId, int userId)
-        : base($"User {userId} does not have access to medicine request {requestId}") { }
+    public HospitalNotFoundException(string hospitalName)
+        : base($"Hospital '{hospitalName}' not found in the system") { }
 }
 
-public class PatientNotFoundException : MedicineRequestException
+public class DonorNotificationFailedException : BloodBankException
 {
-    public PatientNotFoundException(int patientId)
-        : base($"Patient with ID {patientId} not found") { }
-}
-
-public class PharmacyIntegrationException : MedicineRequestException
-{
-    public PharmacyIntegrationException(string message) : base(message) { }
+    public DonorNotificationFailedException(int requestId)
+        : base($"Failed to notify donors for blood request {requestId}") { }
 }
 ```
 
 ### Global Exception Handler
 
 ```csharp
-public class GlobalExceptionMiddleware
+public class BloodBankExceptionMiddleware
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -1550,42 +709,35 @@ public class GlobalExceptionMiddleware
         {
             await _next(context);
         }
-        catch (MedicineRequestNotFoundException ex)
-        {
-            context.Response.StatusCode = 404;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "MedicineRequestNotFound",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (InvalidMedicineRequestStatusException ex)
+        catch (InvalidBloodTypeException ex)
         {
             context.Response.StatusCode = 400;
             await context.Response.WriteAsJsonAsync(new
             {
-                error = "InvalidStatusTransition",
+                error = "InvalidBloodType",
                 message = ex.Message,
+                validFormats = new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-" },
                 timestamp = DateTime.UtcNow
             });
         }
-        catch (MedicineRequestAccessDeniedException ex)
+        catch (EmergencyRequestLimitException ex)
         {
-            context.Response.StatusCode = 403;
+            context.Response.StatusCode = 429; // Too Many Requests
             await context.Response.WriteAsJsonAsync(new
             {
-                error = "AccessDenied",
+                error = "RequestLimitExceeded",
                 message = ex.Message,
+                limit = 3,
+                period = "24 hours",
                 timestamp = DateTime.UtcNow
             });
         }
-        catch (PatientNotFoundException ex)
+        catch (HospitalNotFoundException ex)
         {
             context.Response.StatusCode = 404;
             await context.Response.WriteAsJsonAsync(new
             {
-                error = "PatientNotFound",
+                error = "HospitalNotFound",
                 message = ex.Message,
                 timestamp = DateTime.UtcNow
             });
@@ -1597,67 +749,60 @@ public class GlobalExceptionMiddleware
 ### Validation Rules
 
 ```csharp
-public class MedicineRequestValidator : AbstractValidator<CreateMedicineRequestDto>
+public class BloodRequestValidator : AbstractValidator<CreateBloodRequestDto>
 {
-    public MedicineRequestValidator()
+    public BloodRequestValidator()
     {
-        RuleFor(x => x.MedicineName)
-            .NotEmpty().WithMessage("Medicine name is required")
-            .Length(3, 100).WithMessage("Medicine name must be 3-100 characters")
-            .Must(BeValidMedicineName).WithMessage("Invalid medicine name format");
+        RuleFor(x => x.BloodType)
+            .NotEmpty().WithMessage("Blood type is required")
+            .Matches(@"^(A|B|AB|O)[+-]$")
+            .WithMessage("Blood type must be in format: A+, B-, AB+, O-, etc.");
         
-        RuleFor(x => x.Quantity)
-            .NotEmpty().WithMessage("Quantity is required")
-            .InclusiveBetween(1, 1000).WithMessage("Quantity must be 1-1000");
+        RuleFor(x => x.HospitalName)
+            .NotEmpty().WithMessage("Hospital name is required")
+            .Length(2, 100).WithMessage("Hospital name must be 2-100 characters")
+            .Must(BeValidHospitalName).WithMessage("Invalid hospital name format");
         
-        RuleFor(x => x.Dosage)
-            .NotEmpty().WithMessage("Dosage is required")
-            .MaximumLength(50).WithMessage("Dosage cannot exceed 50 characters")
-            .Must(BeValidDosageFormat).WithMessage("Invalid dosage format");
+        RuleFor(x => x.ContactNumber)
+            .NotEmpty().WithMessage("Contact number is required")
+            .Matches(@"^\+?[\d\s\-\(\)]+$")
+            .WithMessage("Invalid phone number format")
+            .Length(5, 20).WithMessage("Contact number must be 5-20 characters");
         
-        RuleFor(x => x.Priority)
-            .NotEmpty().WithMessage("Priority is required")
-            .Must(BeValidPriority).WithMessage(
-                "Priority must be Low, Medium, High, or Emergency");
+        RuleFor(x => x.UrgencyLevel)
+            .Must(BeValidUrgencyLevel).WithMessage(
+                "Urgency level must be: Low, Medium, High, or Critical");
         
-        RuleFor(x => x.PatientId)
-            .NotEmpty().WithMessage("Patient ID is required")
-            .GreaterThan(0).WithMessage("Patient ID must be positive");
-        
-        RuleFor(x => x.RequiredByDate)
-            .GreaterThan(DateTime.UtcNow).When(x => x.RequiredByDate.HasValue)
-            .WithMessage("Required by date must be in the future");
-        
-        RuleFor(x => x.Urgency)
-            .MaximumLength(20).WithMessage("Urgency cannot exceed 20 characters");
-        
-        RuleFor(x => x.Notes)
-            .MaximumLength(500).WithMessage("Notes cannot exceed 500 characters");
-        
-        RuleFor(x => x.PreferredPharmacy)
-            .MaximumLength(100).WithMessage(
-                "Preferred pharmacy cannot exceed 100 characters");
+        RuleFor(x => x)
+            .MustAsync(async (dto, cancellation) => 
+                await IsValidEmergencyRequest(dto))
+            .WithMessage("Emergency request validation failed");
     }
     
-    private bool BeValidMedicineName(string medicineName)
+    private bool BeValidHospitalName(string hospitalName)
     {
-        // Validate medicine name format
-        return !string.IsNullOrWhiteSpace(medicineName) &&
-               medicineName.All(c => char.IsLetterOrDigit(c) || 
-                                     c == ' ' || c == '-' || c == '/');
+        // Basic hospital name validation
+        return !string.IsNullOrWhiteSpace(hospitalName) &&
+               hospitalName.All(c => char.IsLetterOrDigit(c) || 
+                                     c == ' ' || c == '-' || c == '.' ||
+                                     c == ',' || c == '&');
     }
     
-    private bool BeValidDosageFormat(string dosage)
+    private bool BeValidUrgencyLevel(string urgencyLevel)
     {
-        // Validate dosage format (e.g., "10mg daily", "1 tablet every 8 hours")
-        return !string.IsNullOrWhiteSpace(dosage) &&
-               dosage.Length <= 50;
+        var validLevels = new[] { "Low", "Medium", "High", "Critical" };
+        return validLevels.Contains(urgencyLevel);
     }
     
-    private bool BeValidPriority(string priority)
+    private async Task<bool> IsValidEmergencyRequest(CreateBloodRequestDto dto)
     {
-        var validPriorities = new[] { "Low", "Medium", "High", "Emergency" };
-        return validPriorities.Contains(priority);
+        // Check if this is a duplicate emergency request
+        var recentRequests = await GetRecentBloodRequestsAsync(dto.BloodType, 
+                                                              dto.HospitalName);
+        
+        // Don't allow identical requests within 1 hour
+        return !recentRequests.Any(r => 
+            (DateTime.UtcNow - r.CreatedAt).TotalHours < 1);
     }
 }
 ```
@@ -1666,282 +811,192 @@ public class MedicineRequestValidator : AbstractValidator<CreateMedicineRequestD
 
 ## 📊 Analytics & Reporting
 
-### Advanced Medicine Request Analytics
+### Blood Request Analytics
 
 ```csharp
-public class MedicineRequestAnalyticsService
+public class BloodBankAnalyticsService
 {
-    public async Task<MedicineRequestPerformanceReport> 
-        GetMedicineRequestPerformanceAsync(DateTime startDate, DateTime endDate)
+    public async Task<BloodRequestAnalytics> GetBloodRequestAnalyticsAsync(
+        DateTime startDate, DateTime endDate)
     {
-        var medicineRequests = await _context.MedicineRequests
-            .Where(mr => mr.RequestDate >= startDate && mr.RequestDate <= endDate)
-            .ToListAsync();
-        
-        var patients = await _context.Patients
-            .Include(p => p.User)
+        var requests = await _context.BloodRequests
+            .Where(r => r.CreatedAt >= startDate && r.CreatedAt <= endDate)
             .ToListAsync();
         
         // Calculate metrics
-        var totalRequests = medicineRequests.Count;
-        var fulfilledRequests = medicineRequests.Count(mr => mr.Status == "Fulfilled");
-        var avgFulfillmentTime = medicineRequests
-            .Where(mr => mr.FulfilledDate.HasValue)
-            .Average(mr => (mr.FulfilledDate.Value - mr.RequestDate).TotalHours);
+        var totalRequests = requests.Count;
+        var fulfilledRequests = requests.Count(r => r.IsFulfilled);
+        var avgResponseTime = requests
+            .Where(r => r.IsFulfilled)
+            .Select(r => (r.FulfilledAt - r.CreatedAt)?.TotalHours)
+            .Where(time => time.HasValue)
+            .DefaultIfEmpty(0)
+            .Average();
         
-        var priorityDistribution = medicineRequests
-            .GroupBy(mr => mr.Priority)
+        var bloodTypeDistribution = requests
+            .GroupBy(r => r.BloodType)
             .ToDictionary(g => g.Key, g => g.Count());
         
-        var statusDistribution = medicineRequests
-            .GroupBy(mr => mr.Status)
+        var urgencyDistribution = requests
+            .GroupBy(r => r.UrgencyLevel)
             .ToDictionary(g => g.Key, g => g.Count());
         
-        var topMedicines = medicineRequests
-            .GroupBy(mr => mr.MedicineName)
-            .Select(g => new { Medicine = g.Key, Count = g.Count() })
-            .OrderByDescending(x => x.Count)
+        var hospitalDistribution = requests
+            .GroupBy(r => r.HospitalName)
+            .OrderByDescending(g => g.Count())
             .Take(10)
-            .ToDictionary(x => x.Medicine, x => x.Count);
+            .ToDictionary(g => g.Key, g => g.Count());
         
-        var overdueRate = medicineRequests.Any() ?
-            (double)medicineRequests.Count(mr => 
-                mr.RequiredByDate.HasValue &&
-                mr.RequiredByDate.Value < DateTime.UtcNow &&
-                mr.Status != "Fulfilled" && mr.Status != "Cancelled") 
-            / medicineRequests.Count * 100 : 0;
+        // Calculate fulfillment rates by blood type
+        var fulfillmentByBloodType = requests
+            .GroupBy(r => r.BloodType)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Count(r => r.IsFulfilled) > 0 
+                    ? (double)g.Count(r => r.IsFulfilled) / g.Count() * 100 
+                    : 0);
         
-        return new MedicineRequestPerformanceReport
+        return new BloodRequestAnalytics
         {
             Period = $"{startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}",
             TotalRequests = totalRequests,
             FulfilledRequests = fulfilledRequests,
-            FulfillmentRate = totalRequests > 0 ? 
-                (double)fulfilledRequests / totalRequests * 100 : 0,
-            AverageFulfillmentTimeHours = Math.Round(avgFulfillmentTime, 1),
-            PriorityDistribution = priorityDistribution,
-            StatusDistribution = statusDistribution,
-            TopMedicines = topMedicines,
-            OverdueRate = Math.Round(overdueRate, 2),
-            
-            // Performance metrics
-            UrgentResponseTime = CalculateUrgentResponseTime(medicineRequests),
-            PharmacyPerformance = await CalculatePharmacyPerformanceAsync(
-                startDate, endDate),
-            PatientSatisfaction = await CalculatePatientSatisfactionAsync(
-                startDate, endDate),
+            FulfillmentRate = totalRequests > 0 
+                ? (double)fulfilledRequests / totalRequests * 100 
+                : 0,
+            AverageResponseTimeHours = Math.Round(avgResponseTime, 1),
+            BloodTypeDistribution = bloodTypeDistribution,
+            UrgencyDistribution = urgencyDistribution,
+            TopHospitals = hospitalDistribution,
+            FulfillmentByBloodType = fulfillmentByBloodType,
+            MostRequestedBloodType = bloodTypeDistribution
+                .OrderByDescending(kv => kv.Value)
+                .FirstOrDefault(),
+            CriticalRequestCount = requests.Count(r => r.UrgencyLevel == "Critical"),
             
             // Recommendations
             Recommendations = GenerateRecommendations(
-                totalRequests, fulfilledRequests, overdueRate, avgFulfillmentTime)
+                totalRequests, fulfillmentByBloodType, avgResponseTime)
         };
     }
     
     private List<string> GenerateRecommendations(
-        int totalRequests, int fulfilledRequests, 
-        double overdueRate, double avgFulfillmentTime)
+        int totalRequests, 
+        Dictionary<string, double> fulfillmentByBloodType,
+        double avgResponseTime)
     {
         var recommendations = new List<string>();
         
-        if (totalRequests > 100 && fulfilledRequests < totalRequests * 0.8)
-            recommendations.Add(
-                "Improve fulfillment processes to increase completion rate");
+        // Check for low-fulfillment blood types
+        var lowFulfillmentTypes = fulfillmentByBloodType
+            .Where(kv => kv.Value < 50 && kv.Value > 0)
+            .Select(kv => kv.Key)
+            .ToList();
         
-        if (overdueRate > 10)
+        if (lowFulfillmentTypes.Any())
+        {
             recommendations.Add(
-                "Implement better tracking for time-sensitive medication requests");
+                $"Increase donor recruitment for blood types: {string.Join(", ", lowFulfillmentTypes)}");
+        }
         
-        if (avgFulfillmentTime > 48)
+        // Check response time
+        if (avgResponseTime > 24)
+        {
             recommendations.Add(
-                "Optimize pharmacy integration to reduce average fulfillment time");
+                "Optimize emergency response system to reduce average fulfillment time");
+        }
+        
+        // Check rare blood type availability
+        var rareTypes = new[] { "AB-", "B-", "O-" };
+        var missingRareTypes = rareTypes
+            .Where(t => !fulfillmentByBloodType.ContainsKey(t) || 
+                       fulfillmentByBloodType[t] == 0)
+            .ToList();
+        
+        if (missingRareTypes.Any())
+        {
+            recommendations.Add(
+                $"Establish emergency donor network for rare blood types: {string.Join(", ", missingRareTypes)}");
+        }
         
         return recommendations;
     }
 }
 ```
 
-### Export Functionality
+---
+
+## 📱 Emergency Response Features
+
+### Real-Time Emergency Dashboard
 
 ```csharp
-public class MedicineRequestExportService
+public class EmergencyDashboardService
 {
-    public async Task<byte[]> ExportMedicineRequestsToExcelAsync(
-        MedicineRequestFilterDto filter)
+    public async Task<EmergencyDashboard> GetEmergencyDashboardAsync()
     {
-        var medicineRequests = await _medicineRequestService
-            .GetMedicineRequestsAsync(filter);
+        var activeRequests = await _context.BloodRequests
+            .Where(r => !r.IsFulfilled)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(50)
+            .ToListAsync();
         
-        using var package = new ExcelPackage();
-        var worksheet = package.Workbook.Worksheets.Add("Medicine Requests");
+        // Categorize by urgency
+        var criticalRequests = activeRequests
+            .Where(r => r.UrgencyLevel == "Critical")
+            .ToList();
         
-        // Add headers
-        worksheet.Cells[1, 1].Value = "Request ID";
-        worksheet.Cells[1, 2].Value = "Medicine Name";
-        worksheet.Cells[1, 3].Value = "Quantity";
-        worksheet.Cells[1, 4].Value = "Dosage";
-        worksheet.Cells[1, 5].Value = "Priority";
-        worksheet.Cells[1, 6].Value = "Status";
-        worksheet.Cells[1, 7].Value = "Patient Name";
-        worksheet.Cells[1, 8].Value = "Patient ID";
-        worksheet.Cells[1, 9].Value = "Request Date";
-        worksheet.Cells[1, 10].Value = "Required By Date";
-        worksheet.Cells[1, 11].Value = "Fulfilled Date";
-        worksheet.Cells[1, 12].Value = "Urgent";
-        worksheet.Cells[1, 13].Value = "Days Pending";
-        worksheet.Cells[1, 14].Value = "Preferred Pharmacy";
-        worksheet.Cells[1, 15].Value = "Notes";
+        var highPriorityRequests = activeRequests
+            .Where(r => r.UrgencyLevel == "High")
+            .ToList();
         
-        // Add data
-        int row = 2;
-        foreach (var request in medicineRequests.Items)
+        // Get donor availability
+        var availableDonors = await GetAvailableDonorsAsync();
+        
+        // Get hospital status
+        var hospitalStatus = await GetHospitalEmergencyStatusAsync();
+        
+        // Calculate response metrics
+        var avgResponseTime = await CalculateAverageResponseTimeAsync();
+        var fulfillmentRate = await CalculateFulfillmentRateAsync();
+        
+        return new EmergencyDashboard
         {
-            worksheet.Cells[row, 1].Value = request.MedicineRequestId;
-            worksheet.Cells[row, 2].Value = request.MedicineName;
-            worksheet.Cells[row, 3].Value = request.Quantity;
-            worksheet.Cells[row, 4].Value = request.Dosage;
-            worksheet.Cells[row, 5].Value = request.Priority;
-            worksheet.Cells[row, 6].Value = request.Status;
-            worksheet.Cells[row, 7].Value = request.PatientName;
-            worksheet.Cells[row, 8].Value = request.PatientId;
-            worksheet.Cells[row, 9].Value = request.RequestDate.ToString("yyyy-MM-dd HH:mm");
-            worksheet.Cells[row, 10].Value = request.RequiredByDate?.ToString("yyyy-MM-dd");
-            worksheet.Cells[row, 11].Value = request.FulfilledDate?.ToString("yyyy-MM-dd HH:mm");
-            worksheet.Cells[row, 12].Value = request.IsUrgent ? "Yes" : "No";
-            worksheet.Cells[row, 13].Value = request.DaysPending;
-            worksheet.Cells[row, 14].Value = request.PreferredPharmacy;
-            worksheet.Cells[row, 15].Value = request.Notes;
-            row++;
-        }
-        
-        // Format headers
-        using (var range = worksheet.Cells[1, 1, 1, 15])
-        {
-            range.Style.Font.Bold = true;
-            range.Style.Fill.PatternType = ExcelFillStyle.Solid;
-            range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-        }
-        
-        // Auto-fit columns
-        worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-        
-        return package.GetAsByteArray();
-    }
-    
-    public async Task<byte[]> ExportMedicineRequestDetailsToPdfAsync(int requestId)
-    {
-        var medicineRequest = await _medicineRequestService
-            .GetMedicineRequestByIdAsync(requestId);
-        
-        if (medicineRequest == null)
-            throw new ArgumentException("Medicine request not found");
-        
-        var document = new Document();
-        using var memoryStream = new MemoryStream();
-        var writer = PdfWriter.GetInstance(document, memoryStream);
-        
-        document.Open();
-        
-        // Add header
-        document.Add(new Paragraph("MEDICINE REQUEST DETAILS")
-        {
-            Alignment = Element.ALIGN_CENTER,
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 18)
-        });
-        
-        document.Add(new Paragraph($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm}"));
-        document.Add(Chunk.NEWLINE);
-        
-        // Add request information
-        document.Add(new Paragraph("Request Information")
-        {
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14)
-        });
-        
-        var infoTable = new PdfPTable(2)
-        {
-            WidthPercentage = 100,
-            SpacingBefore = 10f,
-            SpacingAfter = 10f
-        };
-        
-        infoTable.AddCell("Request ID:");
-        infoTable.AddCell(medicineRequest.MedicineRequestId.ToString());
-        infoTable.AddCell("Medicine Name:");
-        infoTable.AddCell(medicineRequest.MedicineName);
-        infoTable.AddCell("Quantity:");
-        infoTable.AddCell(medicineRequest.Quantity.ToString());
-        infoTable.AddCell("Dosage:");
-        infoTable.AddCell(medicineRequest.Dosage);
-        infoTable.AddCell("Priority:");
-        infoTable.AddCell(medicineRequest.Priority);
-        infoTable.AddCell("Status:");
-        infoTable.AddCell(medicineRequest.Status);
-        infoTable.AddCell("Urgency:");
-        infoTable.AddCell(medicineRequest.Urgency);
-        
-        document.Add(infoTable);
-        
-        // Add patient information
-        document.Add(new Paragraph("Patient Information")
-        {
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14),
-            SpacingBefore = 20f
-        });
-        
-        var patientTable = new PdfPTable(2)
-        {
-            WidthPercentage = 100,
-            SpacingBefore = 10f
-        };
-        
-        patientTable.AddCell("Patient ID:");
-        patientTable.AddCell(medicineRequest.PatientId.ToString());
-        patientTable.AddCell("Patient Name:");
-        patientTable.AddCell(medicineRequest.PatientName);
-        
-        document.Add(patientTable);
-        
-        // Add dates
-        document.Add(new Paragraph("Timeline")
-        {
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14),
-            SpacingBefore = 20f
-        });
-        
-        var dateTable = new PdfPTable(2)
-        {
-            WidthPercentage = 100,
-            SpacingBefore = 10f
-        };
-        
-        dateTable.AddCell("Request Date:");
-        dateTable.AddCell(medicineRequest.RequestDate.ToString("yyyy-MM-dd HH:mm"));
-        dateTable.AddCell("Required By Date:");
-        dateTable.AddCell(medicineRequest.RequiredByDate?.ToString("yyyy-MM-dd") ?? "N/A");
-        dateTable.AddCell("Fulfilled Date:");
-        dateTable.AddCell(medicineRequest.FulfilledDate?.ToString("yyyy-MM-dd HH:mm") ?? "N/A");
-        dateTable.AddCell("Days Pending:");
-        dateTable.AddCell(medicineRequest.DaysPending.ToString());
-        
-        document.Add(dateTable);
-        
-        // Add notes if available
-        if (!string.IsNullOrEmpty(medicineRequest.Notes))
-        {
-            document.Add(new Paragraph("Notes")
-            {
-                Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14),
-                SpacingBefore = 20f
-            });
+            Timestamp = DateTime.UtcNow,
+            ActiveRequestCount = activeRequests.Count,
+            CriticalRequestCount = criticalRequests.Count,
+            HighPriorityCount = highPriorityRequests.Count,
+            AvailableDonors = availableDonors.Count,
+            HospitalStatus = hospitalStatus,
+            AverageResponseTimeMinutes = avgResponseTime,
+            FulfillmentRate = fulfillmentRate,
+            ActiveRequestsByBloodType = activeRequests
+                .GroupBy(r => r.BloodType)
+                .ToDictionary(g => g.Key, g => g.Count()),
             
-            document.Add(new Paragraph(medicineRequest.Notes)
+            // Critical alerts
+            CriticalAlerts = criticalRequests.Select(r => new CriticalAlert
             {
-                SpacingBefore = 10f
-            });
-        }
-        
-        document.Close();
-        return memoryStream.ToArray();
+                RequestId = r.Id,
+                BloodType = r.BloodType,
+                Hospital = r.HospitalName,
+                AgeHours = (DateTime.UtcNow - r.CreatedAt).TotalHours,
+                Contact = r.ContactNumber,
+                DonorMatches = await FindDonorMatchesAsync(r)
+            }).ToList(),
+            
+            // Regional coverage
+            RegionalCoverage = await CalculateRegionalCoverageAsync(),
+            
+            // System status
+            SystemStatus = new EmergencySystemStatus
+            {
+                NotificationSystem = await CheckNotificationSystemAsync(),
+                DonorRegistry = await CheckDonorRegistryAsync(),
+                HospitalIntegration = await CheckHospitalIntegrationAsync(),
+                SmsGateway = await CheckSmsGatewayAsync()
+            }
+        };
     }
 }
 ```
@@ -1952,27 +1007,27 @@ public class MedicineRequestExportService
 
 ### For API Consumers:
 
-1. **Use Filtering:** Always filter medicine requests by status, priority, or patient when possible
-2. **Implement Caching:** Cache frequently accessed medicine request data
-3. **Handle Pagination:** Implement proper pagination for large request datasets
-4. **Validate Early:** Check patient and medicine validity before submission
-5. **Monitor Status:** Track request status changes for timely fulfillment
+1. **Verify Blood Type:** Always validate blood type format before submission
+2. **Provide Accurate Contact:** Ensure contact information is current and reachable
+3. **Specify Urgency:** Use appropriate urgency levels (don't abuse Critical status)
+4. **Check Active Requests:** Review existing requests before creating duplicates
+5. **Respect Privacy:** Don't share sensitive requester information publicly
 
 ### For Implementation:
 
-1. **Database Transactions:** Use transactions for request updates and fulfillment
-2. **Soft Deletes:** Consider soft delete pattern for audit trails and compliance
-3. **Background Jobs:** Process statistics, reports, and notifications asynchronously
-4. **Rate Limiting:** Implement rate limiting for high-frequency endpoints
-5. **Monitoring:** Track API performance and request fulfillment metrics
+1. **Emergency Protocols:** Implement escalation procedures for Critical requests
+2. **Donor Privacy:** Protect donor information and contact details
+3. **Hospital Verification:** Validate hospital names against verified database
+4. **Rate Limiting:** Implement limits to prevent request abuse
+5. **Audit Trail:** Log all emergency actions for compliance and review
 
 ### Security Best Practices:
 
-1. **Data Protection:** Encrypt sensitive medical information
-2. **Access Control:** Implement strict role-based access control
-3. **Input Validation:** Validate all inputs, especially medicine names and dosages
-4. **Audit Logging:** Log all medicine request modifications and status changes
-5. **Compliance:** Follow HIPAA and medical data retention regulations
+1. **Contact Obfuscation:** Display partial contact info for public requests
+2. **Requester Anonymity:** Protect requester identity in public listings
+3. **Input Sanitization:** Validate and sanitize all user inputs
+4. **Emergency Access:** Implement override procedures for life-critical situations
+5. **Compliance:** Follow medical emergency and data protection regulations
 
 ---
 
@@ -1980,45 +1035,45 @@ public class MedicineRequestExportService
 
 ### Planned Features:
 
-#### 1. Advanced Fulfillment Tracking:
+#### 1. Advanced Donor Matching:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/MedicineRequests/{id}/track` | Track fulfillment progress |
-| GET | `/api/MedicineRequests/{id}/tracking` | Get tracking information |
-| POST | `/api/MedicineRequests/{id}/delivery-update` | Update delivery status |
-| GET | `/api/MedicineRequests/{id}/delivery-history` | Get delivery history |
-| POST | `/api/MedicineRequests/{id}/confirm-delivery` | Confirm delivery receipt |
+| POST | `/api/BloodBank/{id}/match-donors` | Find compatible donors |
+| GET | `/api/BloodBank/{id}/donor-matches` | Get matched donors |
+| POST | `/api/BloodBank/{id}/notify-donors` | Notify specific donors |
+| GET | `/api/BloodBank/donors/nearby` | Find nearby available donors |
+| POST | `/api/BloodBank/{id}/schedule-donation` | Schedule donation appointment |
 
-#### 2. Prescription Management:
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/MedicineRequests/{id}/prescription` | Get prescription details |
-| POST | `/api/MedicineRequests/{id}/prescription` | Generate prescription |
-| GET | `/api/MedicineRequests/prescriptions/expiring` | Get expiring prescriptions |
-| POST | `/api/MedicineRequests/{id}/refill` | Request prescription refill |
-| GET | `/api/MedicineRequests/{id}/refill-history` | Get refill history |
-
-#### 3. Integration Endpoints:
+#### 2. Hospital Integration:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/MedicineRequests/import` | Bulk import medicine requests |
-| GET | `/api/MedicineRequests/export` | Export medicine requests data |
-| POST | `/api/MedicineRequests/{id}/verify-pharmacy` | Verify pharmacy availability |
-| GET | `/api/MedicineRequests/{id}/alternatives` | Get medicine alternatives |
-| POST | `/api/MedicineRequests/{id}/switch-pharmacy` | Switch to different pharmacy |
+| GET | `/api/BloodBank/hospitals` | List verified hospitals |
+| POST | `/api/BloodBank/hospitals/verify` | Verify hospital credentials |
+| GET | `/api/BloodBank/{id}/hospital-status` | Get hospital emergency status |
+| POST | `/api/BloodBank/{id}/update-hospital` | Update hospital information |
+| GET | `/api/BloodBank/hospitals/coverage` | Get regional hospital coverage |
 
-#### 4. Analytics Features:
+#### 3. Emergency Management:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/MedicineRequests/analytics/performance` | Get performance analytics |
-| GET | `/api/MedicineRequests/analytics/trends` | Get usage trends |
-| GET | `/api/MedicineRequests/analytics/forecast` | Get demand forecast |
-| GET | `/api/MedicineRequests/analytics/compliance` | Get compliance analytics |
-| GET | `/api/MedicineRequests/analytics/cost-analysis` | Get cost analysis |
+| POST | `/api/BloodBank/{id}/escalate` | Escalate request urgency |
+| GET | `/api/BloodBank/emergency/dashboard` | Get emergency dashboard |
+| POST | `/api/BloodBank/{id}/fulfill` | Mark request as fulfilled |
+| GET | `/api/BloodBank/emergency/stats` | Get emergency statistics |
+| POST | `/api/BloodBank/{id}/cancel` | Cancel emergency request |
+
+#### 4. Donor Features:
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/BloodBank/donors/register` | Register as blood donor |
+| GET | `/api/BloodBank/donors/profile` | Get donor profile |
+| POST | `/api/BloodBank/donors/availability` | Update donation availability |
+| GET | `/api/BloodBank/donors/history` | Get donation history |
+| POST | `/api/BloodBank/donors/notifications` | Manage notification preferences |
 
 ---
 
@@ -2028,61 +1083,55 @@ public class MedicineRequestExportService
 
 ```csharp
 [TestClass]
-public class MedicineRequestServiceTests
+public class BloodBankServiceTests
 {
     [TestMethod]
-    public async Task CreateMedicineRequestAsync_ValidData_CreatesRequest()
+    public async Task CreateRequestAsync_ValidData_CreatesRequest()
     {
         // Arrange
         var mockContext = new Mock<ApplicationDbContext>();
-        var mockMapper = new Mock<IMapper>();
-        var mockLogger = new Mock<ILogger<MedicineRequestService>>();
+        var service = new BloodBankService(mockContext.Object);
         
-        var service = new MedicineRequestService(
-            mockContext.Object, mockMapper.Object, mockLogger.Object);
-        
-        var dto = new CreateMedicineRequestDto
+        var dto = new CreateBloodRequestDto
         {
-            MedicineName = "Test Medicine",
-            Quantity = 10,
-            Dosage = "1 daily",
-            Priority = "Medium",
-            PatientId = 1
+            BloodType = "O+",
+            HospitalName = "Test Hospital",
+            ContactNumber = "+1234567890",
+            UrgencyLevel = "High"
         };
         
+        var userId = 1;
+        
         // Act
-        var result = await service.CreateMedicineRequestAsync(dto);
+        var result = await service.CreateRequestAsync(dto, userId);
         
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual("Test Medicine", result.MedicineName);
-        Assert.AreEqual(10, result.Quantity);
-        Assert.AreEqual("Pending", result.Status);
+        Assert.AreEqual("O+", result.BloodType);
+        Assert.AreEqual("Test Hospital", result.HospitalName);
+        Assert.AreEqual("High", result.UrgencyLevel);
     }
     
     [TestMethod]
     [ExpectedException(typeof(ArgumentException))]
-    public async Task CreateMedicineRequestAsync_InvalidPatient_ThrowsException()
+    public async Task CreateRequestAsync_InvalidBloodType_ThrowsException()
     {
         // Arrange
         var mockContext = new Mock<ApplicationDbContext>();
-        mockContext.Setup(c => c.Patients.FindAsync(It.IsAny<int>()))
-                  .ReturnsAsync((Patient)null);
+        var service = new BloodBankService(mockContext.Object);
         
-        var service = new MedicineRequestService(
-            mockContext.Object, mockMapper.Object, mockLogger.Object);
-        
-        var dto = new CreateMedicineRequestDto
+        var dto = new CreateBloodRequestDto
         {
-            MedicineName = "Test Medicine",
-            Quantity = 10,
-            Dosage = "1 daily",
-            Priority = "Medium",
-            PatientId = 999 // Non-existent patient
+            BloodType = "InvalidType", // Invalid format
+            HospitalName = "Test Hospital",
+            ContactNumber = "+1234567890",
+            UrgencyLevel = "High"
         };
         
+        var userId = 1;
+        
         // Act & Assert
-        await service.CreateMedicineRequestAsync(dto);
+        await service.CreateRequestAsync(dto, userId);
     }
 }
 ```
@@ -2091,80 +1140,88 @@ public class MedicineRequestServiceTests
 
 ```csharp
 [TestClass]
-public class MedicineRequestsControllerIntegrationTests : IntegrationTestBase
+public class BloodBankControllerIntegrationTests : IntegrationTestBase
 {
     [TestMethod]
-    public async Task GetMedicineRequests_AdminUser_ReturnsRequests()
+    public async Task GetActiveRequests_PublicAccess_ReturnsRequests()
     {
         // Arrange
-        var client = CreateAuthenticatedClient(UserRole.Admin);
+        var client = _factory.CreateClient();
         
         // Act
-        var response = await client.GetAsync("/api/MedicineRequests");
+        var response = await client.GetAsync("/api/BloodBank/active");
         
         // Assert
         response.EnsureSuccessStatusCode();
-        var requests = await response.Content.ReadFromJsonAsync<PagedResult<MedicineRequestDto>>();
+        var requests = await response.Content.ReadFromJsonAsync<List<BloodRequestDto>>();
         Assert.IsNotNull(requests);
-        Assert.IsTrue(requests.Items.Count > 0);
     }
     
     [TestMethod]
-    public async Task CreateMedicineRequest_DoctorUser_CreatesRequest()
+    public async Task CreateRequest_AuthenticatedUser_CreatesRequest()
     {
         // Arrange
-        var client = CreateAuthenticatedClient(UserRole.Doctor);
+        var client = CreateAuthenticatedClient();
         
-        var createDto = new CreateMedicineRequestDto
+        var createDto = new CreateBloodRequestDto
         {
-            MedicineName = "Integration Test Medicine",
-            Quantity = 5,
-            Dosage = "2 daily",
-            Priority = "Low",
-            PatientId = 1 // Existing test patient
+            BloodType = "A+",
+            HospitalName = "Integration Test Hospital",
+            ContactNumber = "+1-555-INT-TEST",
+            UrgencyLevel = "Medium"
         };
         
         // Act
-        var response = await client.PostAsJsonAsync("/api/MedicineRequests", createDto);
+        var response = await client.PostAsJsonAsync("/api/BloodBank/request", createDto);
         
         // Assert
         response.EnsureSuccessStatusCode();
-        var request = await response.Content.ReadFromJsonAsync<MedicineRequestDto>();
+        var request = await response.Content.ReadFromJsonAsync<BloodRequestDto>();
         Assert.IsNotNull(request);
-        Assert.AreEqual("Integration Test Medicine", request.MedicineName);
-        Assert.AreEqual(5, request.Quantity);
+        Assert.AreEqual("A+", request.BloodType);
+        Assert.AreEqual("Integration Test Hospital", request.HospitalName);
     }
 }
 ```
 
-### Performance Tests:
+### Emergency Scenario Tests:
 
 ```csharp
 [TestClass]
-public class MedicineRequestPerformanceTests
+public class BloodBankEmergencyTests
 {
     [TestMethod]
-    public async Task GetMedicineRequests_WithFilters_PerformanceTest()
+    public async Task CriticalRequest_TriggersEmergencyProtocols()
     {
         // Arrange
-        var stopwatch = new Stopwatch();
-        var service = new MedicineRequestService(/* dependencies */);
+        var mockNotificationService = new Mock<IEmergencyNotificationService>();
+        var mockHospitalIntegration = new Mock<IHospitalIntegrationService>();
         
-        var filter = new MedicineRequestFilterDto
+        var service = new BloodBankEmergencyService(
+            mockNotificationService.Object,
+            mockHospitalIntegration.Object);
+        
+        var criticalRequest = new BloodRequestDto
         {
-            Status = "Pending",
-            PageSize = 100
+            Id = 1,
+            BloodType = "O-",
+            HospitalName = "Emergency General Hospital",
+            UrgencyLevel = "Critical",
+            ContactNumber = "+1-555-EMERGENCY",
+            CreatedAt = DateTime.UtcNow
         };
         
         // Act
-        stopwatch.Start();
-        var result = await service.GetMedicineRequestsAsync(filter);
-        stopwatch.Stop();
+        await service.HandleCriticalRequestAsync(criticalRequest);
         
         // Assert
-        Assert.IsTrue(stopwatch.ElapsedMilliseconds < 1000,
-            $"Query took {stopwatch.ElapsedMilliseconds}ms, expected < 1000ms");
-        Assert.AreEqual(100, result.Items.Count);
+        mockNotificationService.Verify(
+            ns => ns.SendEmergencyAlertsAsync(It.IsAny<BloodRequestDto>()),
+            Times.Once);
+        
+        mockHospitalIntegration.Verify(
+            hi => hi.NotifyEmergencyDepartmentAsync(It.IsAny<BloodRequestDto>()),
+            Times.Once);
     }
 }
 ```
@@ -2175,80 +1232,81 @@ public class MedicineRequestPerformanceTests
 
 ### Getting Help:
 
-- **API Support:** `medicinerequests-api@healthaid.com`
-- **Technical Issues:** `dev-support@healthaid.com`
-- **Pharmacy Integration:** `pharmacy-integration@healthaid.com`
-- **Documentation:** `https://docs.healthaid.com/api/medicine-requests`
-- **Developer Portal:** `https://developer.healthaid.com`
+- **Emergency Support:** `emergency-blood@healthaid.com` (24/7)
+- **API Support:** `bloodbank-api@healthaid.com`
+- **Hospital Integration:** `hospital-integration@healthaid.com`
+- **Donor Support:** `donor-support@healthaid.com`
+- **Documentation:** `https://docs.healthaid.com/api/blood-bank`
+- **Emergency Hotline:** `+1-800-BLOOD-AID`
 
 ### Service Level Agreement (SLA):
 
-- **Availability:** 99.9% uptime for critical endpoints
-- **Response Time:** < 500ms for 95% of requests
-- **Support Hours:** 24/7 for urgent medicine requests
-- **Data Freshness:** Real-time status updates for active requests
+- **Availability:** 99.99% uptime for emergency endpoints
+- **Response Time:** < 100ms for critical request broadcasting
+- **Support Response:** < 5 minutes for emergency situations
+- **Notification Delivery:** < 30 seconds for critical alerts
 
-### Emergency Contact:
+### Emergency Protocols:
 
-- **Critical Medicine Requests:** `+1-800-MED-EMERGENCY (24/7)`
-- **Pharmacy Coordination:** `pharmacy-emergency@healthaid.com`
-- **System Outages:** `system-status@healthaid.com`
+1. **Critical Request Escalation:** 
+   - Immediate notification to on-call emergency team
+   - Automated alerts to nearby registered donors
+   - Hospital emergency department notification
+   - Regional blood bank coordination
+
+2. **System Failover:**
+   - Redundant servers in multiple geographic regions
+   - SMS fallback for notification delivery
+   - Manual override procedures for system outages
+   - 24/7 technical support for emergency situations
 
 ---
 
 ## 🔗 Related APIs
 
-- **Patients API:** Patient information and medical history
-- **Doctors API:** Healthcare provider management
-- **Pharmacy API:** Medication inventory and fulfillment
-- **Appointments API:** Doctor-patient scheduling
-- **Prescriptions API:** Electronic prescription management
-- **Inventory API:** Medical supply and medication inventory
+- **Emergency API:** General emergency response management
+- **Hospital API:** Hospital information and verification
+- **Donor API:** Blood donor registration and management
+- **Notification API:** Emergency notification delivery
+- **Location API:** Geographic and proximity services
+- **User API:** User authentication and profile management
 
 ---
 
 ## 📝 Changelog
 
-### v1.3.0 (Current)
+### v1.2.0 (Current)
 
-- Added comprehensive filtering and search capabilities
-- Enhanced statistics and analytics endpoints
-- Added urgent and overdue request tracking
-- Improved validation and error handling
-- Added fulfillment and cancellation endpoints
-
-### v1.2.0
-
-- Added patient-specific request endpoints
-- Enhanced role-based access control
-- Added status management with workflow validation
-- Improved performance with optimized queries
-- Added export functionality
+- Added blood type validation and compatibility checking
+- Enhanced emergency notification system
+- Added hospital verification integration
+- Improved security and privacy controls
+- Added analytics and reporting endpoints
 
 ### v1.1.0
 
-- Added medicine request statistics
-- Added urgent request prioritization
-- Enhanced security and privacy controls
-- Added integration with pharmacy systems
-- Improved documentation and examples
+- Added urgency level prioritization
+- Enhanced donor matching algorithms
+- Added real-time WebSocket notifications
+- Improved error handling and validation
+- Added public API documentation
 
 ### v1.0.0
 
-- Initial release with basic CRUD operations
-- Role-based access control implemented
-- Integration with patient management
-- Basic filtering and pagination
-- Audit logging and compliance features
+- Initial release with basic blood request creation
+- Public access to active requests
+- Authentication for request creation
+- Basic filtering and sorting
+- Emergency contact information handling
 
-### Planned for v1.4.0:
+### Planned for v1.3.0:
 
-- Advanced prescription management
-- Real-time fulfillment tracking
-- Enhanced pharmacy integration
-- Bulk import/export functionality
-- Advanced analytics and reporting
-- Mobile notification system
+- Advanced donor compatibility matching
+- Real-time donor location tracking
+- Hospital emergency system integration
+- Bulk emergency notification system
+- Advanced analytics and predictive modeling
+- Mobile app push notification support
 
 
-*Note: This API handles sensitive medical information. All endpoints comply with HIPAA regulations and require proper authentication and authorization.*
+⚠️ **Emergency Notice:** This API is part of a life-critical emergency response system. Use responsibly and only for legitimate medical emergencies. Abuse of this system may result in legal action and permanent suspension of access.
