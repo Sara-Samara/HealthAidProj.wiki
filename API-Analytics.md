@@ -172,8 +172,8 @@ All routes are under:
 |`POST`	|`/`|	Admin,Doctor,ContentCreator	|Create a health guide|
 |`PUT`|	`/{id}`|Admin,Doctor,ContentCreator	|Update a guide|
 |`DELETE`	|`/{id}`	|Admin	|Delete a guide|
-|`PATCH`|	|`/{id}/toggle-publish`|	Admin,ContentCreator|	Toggle publish state|
-|`GET`|	|`/stats`|	|Admin,ContentCreator|	Get aggregated statistics|
+|`PATCH`	|`/{id}/toggle-publish`|	Admin,ContentCreator|	Toggle publish state|
+|`GET`|	`/stats`	|Admin,ContentCreator|	Get aggregated statistics|
 
 
 
@@ -289,7 +289,8 @@ Popular guides are ordered by highest view count and then like count.
 
 
 
-```{
+```
+{
 "title": "Healthy Eating Tips",
 "category": "Nutrition",
 "content": "Eating healthy involves...",
@@ -297,7 +298,8 @@ Popular guides are ordered by highest view count and then like count.
 "summary": "Tips for everyday healthy eating",
 "userId": 3,
 "isPublished": true
-}```
+}
+```
 
 
 
