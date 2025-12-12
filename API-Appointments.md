@@ -1,18 +1,18 @@
-# 📚 **Appointments API Documentation**
+# **Appointments API Documentation**
 
-## 📌 **Overview**
+## **Overview**
 The Appointments API provides comprehensive management of medical appointments within the HealthAid system. This API allows scheduling, rescheduling, confirming, canceling, and tracking appointments between doctors and patients.
 
 ---
 
-## 🔗 **Base URL**
+## **Base URL**
 ```
 https://api.healthaid.com/api/Appointments
 ```
 
 ---
 
-## 🔐 **Authentication**
+## **Authentication**
 All endpoints require **JWT Bearer Token** authentication.
 ```http
 Authorization: Bearer {your_jwt_token}
@@ -20,7 +20,7 @@ Authorization: Bearer {your_jwt_token}
 
 ---
 
-## 📊 **Models**
+## **Models**
 
 ### **Appointment Model** (`Models/Appointment.cs`)
 ```csharp
@@ -48,9 +48,9 @@ public class Appointment
 
 ---
 
-## 📋 **API Endpoints**
+##  **API Endpoints**
 
-### **1. 📥 Get All Appointments** `GET /api/Appointments`
+### **1.  Get All Appointments** `GET /api/Appointments`
 
 Retrieves a paginated list of appointments with filtering and sorting capabilities.
 
