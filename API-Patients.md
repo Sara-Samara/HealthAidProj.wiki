@@ -1,2089 +1,1058 @@
-# 📋 Patients API Documentation
+# **Patients Management System - API Documentation**
 
-## Overview
-The Patients API provides comprehensive management of patient profiles within the HealthAid system. This includes creating, retrieving, updating, and deleting patient records, as well as specialized endpoints for medical filtering, statistics, and health summaries.
+## **Module Overview**
 
-## Base URL
-```
-https://api.healthaid.com/api/Patients
-```
-
-## Authentication
-All endpoints require JWT authentication with appropriate role-based authorization:
-
-- **Admin**: Full access to all endpoints
-- **Manager**: Most management operations
-- **Doctor**: Read access to patient medical information
-- **Patient**: Limited to own patient data
-
-## Models
-
-### Patient Model
-```csharp
-public class Patient
-{
-    public int PatientId { get; set; }
-    public string PatientName { get; set; } = string.Empty;
-    public string? MedicalHistory { get; set; }
-    public DateTime? DateOfBirth { get; set; }
-    public string? Gender { get; set; }
-    public string? BloodType { get; set; }
-    public int UserId { get; set; }
-    public int? NGOId { get; set; }
-    public virtual User? User { get; set; }
-    public virtual NGO? NGO { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-```
-
-### CreatePatientDto
-```json
-{
-  "patientName": "John Doe",
-  "medicalHistory": "Diabetes type 2, allergic to penicillin",
-  "dateOfBirth": "1985-05-15",
-  "gender": "Male",
-  "bloodType": "A+",
-  "userId": 101,
-  "ngoId": 5
-}
-```
-
-### UpdatePatientDto
-```json
-{
-  "patientName": "John Doe Updated",
-  "medicalHistory": "Updated medical history",
-  "dateOfBirth": "1985-05-15",
-  "gender": "Male",
-  "bloodType": "A+",
-  "ngoId": 5
-}
-```
-
-### PatientFilterDto
-```json
-{
-  "search": "John",
-  "gender": "Male",
-  "bloodType": "A+",
-  "ngoId": 5,
-  "minAge": 18,
-  "maxAge": 60,
-  "hasMedicalHistory": true,
-  "page": 1,
-  "pageSize": 10,
-  "sortBy": "name",
-  "sortDesc": false
-}
-```
-
-## Endpoints
-
-### 1. Get All Patients
-**GET** `/api/Patients`
-
-Retrieves a paginated list of patients with advanced filtering, sorting, and search capabilities.
-
-#### Authorization
-- Roles: Admin, Manager, Doctor
-
-#### Query Parameters
-| Parameter | Type | Required | Description | Example |
-|-----------|------|----------|-------------|---------|
-| search | string | No | Search by name or medical history | ?search=John |
-| gender | string | No | Filter by gender (Male/Female) | ?gender=Male |
-| bloodType | string | No | Filter by blood type | ?bloodType=A+ |
-| ngoId | integer | No | Filter by NGO ID | ?ngoId=5 |
-| minAge | integer | No | Minimum age filter | ?minAge=18 |
-| maxAge | integer | No | Maximum age filter | ?maxAge=65 |
-| hasMedicalHistory | boolean | No | Filter patients with/without medical history | ?hasMedicalHistory=true |
-| page | integer | No | Page number (default: 1) | ?page=2 |
-| pageSize | integer | No | Items per page (default: 10) | ?pageSize=20 |
-| sortBy | string | No | Sort field (name, age, gender, bloodtype) | ?sortBy=age |
-| sortDesc | boolean | No | Sort descending (default: false) | ?sortDesc=true |
-
-#### Response
-```json
-{
-  "items": [
-    {
-      "patientId": 1,
-      "patientName": "John Doe",
-      "medicalHistory": "Previous surgery in 2020",
-      "dateOfBirth": "1985-05-15",
-      "gender": "Male",
-      "bloodType": "A+",
-      "userId": 101,
-      "ngoId": 5,
-      "user": {
-        "firstName": "John",
-        "lastName": "Doe",
-        "email": "john.doe@example.com",
-        "phone": "+1-555-123-4567"
-      },
-      "ngo": {
-        "ngoId": 5,
-        "organizationName": "Health Support NGO"
-      },
-      "totalConsultations": 12,
-      "totalAppointments": 8,
-      "totalMedicineRequests": 3,
-      "age": 38,
-      "isActive": true
-    }
-  ],
-  "totalCount": 150,
-  "page": 1,
-  "pageSize": 10,
-  "totalPages": 15
-}
-```
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **400 Bad Request** - Invalid parameters
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
+The Patients Management System is the core component of the HealthPal platform that manages all patient-related data and operations. This system serves as the central repository for patient information, medical history, and healthcare interactions, connecting patients with the various healthcare services offered by the platform.
 
 ---
 
-### 2. Get Patient by ID
-**GET** `/api/Patients/{id}`
+## **Problem Statement and Motivation**
 
-Retrieves a specific patient by their unique identifier.
+Managing patient information in Palestine's healthcare system faces numerous challenges:
+- Fragmented medical records across different healthcare providers
+- Lack of centralized patient health history
+- Difficulty in tracking patient engagement with healthcare services
+- Inefficient communication between patients and healthcare providers
+- Limited demographic and health statistics for public health planning
 
-#### Authorization
-- Roles: Admin, Manager, Doctor, Patient (own data only)
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | integer | Yes | Patient ID |
-
-#### Response
-```json
-{
-  "patientId": 1,
-  "patientName": "John Doe",
-  "medicalHistory": "Previous surgery in 2020",
-  "dateOfBirth": "1985-05-15",
-  "gender": "Male",
-  "bloodType": "A+",
-  "userId": 101,
-  "ngoId": 5,
-  "user": {
-    "firstName": "John",
-    "lastName": "Doe",
-    "email": "john.doe@example.com"
-  },
-  "ngo": {
-    "ngoId": 5,
-    "organizationName": "Health Support NGO"
-  },
-  "totalConsultations": 12,
-  "totalAppointments": 8,
-  "totalMedicineRequests": 3,
-  "age": 38,
-  "isActive": true
-}
-```
-
-#### Privacy Considerations
-- Patients can only access their own records
-- Doctors see full medical history for their patients
-- Contact details may be limited based on role
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Cannot access other patients' data
-- **404 Not Found** - Patient not found
+Our Patients Management System addresses these issues by providing:
+- **Unified patient profiles** with comprehensive medical information
+- **Centralized health history** tracking across all platform services
+- **Demographic analytics** for healthcare resource planning
+- **Secure data management** with proper access controls
+- **Integration hub** connecting patients with all platform services
 
 ---
 
-### 3. Get Patient by User ID
-**GET** `/api/Patients/user/{userId}`
+## **System Architecture**
 
-Retrieves a patient profile associated with a specific user account.
-
-#### Authorization
-- Roles: Admin, Manager, Doctor, Patient (own data only)
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| userId | integer | Yes | User ID |
-
-#### Response
-```json
-{
-  "patientId": 1,
-  "patientName": "John Doe",
-  "medicalHistory": "Previous surgery in 2020",
-  "dateOfBirth": "1985-05-15",
-  "gender": "Male",
-  "bloodType": "A+",
-  "userId": 101,
-  "ngoId": 5,
-  "user": {
-    "firstName": "John",
-    "lastName": "Doe",
-    "email": "john.doe@example.com"
-  },
-  "totalConsultations": 12,
-  "totalAppointments": 8,
-  "totalMedicineRequests": 3,
-  "age": 38,
-  "isActive": true
-}
+### **Patient Data Flow:**
+```
+Patient Registration → Profile Creation → Medical History Recording → 
+Service Interactions → Progress Tracking → Health Analytics
 ```
 
-#### Use Cases
-- Patient accessing own profile
-- Admin managing patient-user associations
-- Profile lookup during authentication
-- Role verification
+### **Core Components:**
 
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - User cannot access this patient profile
-- **404 Not Found** - Patient not found for this user
+1. **Profile Management Engine** - Handles patient demographic and personal information
+2. **Medical History Module** - Manages health conditions, allergies, and medical background
+3. **Service Integration Hub** - Connects patient data with appointments, consultations, etc.
+4. **Analytics Engine** - Generates health statistics and demographic insights
+5. **Access Control System** - Manages permissions for viewing and editing patient data
+
+### **Database Schema:**
+```sql
+CREATE TABLE Patients (
+    PatientId INT PRIMARY KEY AUTO_INCREMENT,
+    PatientName VARCHAR(50) NOT NULL,
+    MedicalHistory TEXT,
+    DateOfBirth DATE,
+    Gender VARCHAR(10),
+    BloodType VARCHAR(5),
+    UserId INT NOT NULL,
+    NGOId INT,
+    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (UserId) REFERENCES Users(UserId),
+    FOREIGN KEY (NGOId) REFERENCES NGOs(NGOId)
+);
+```
+
+### **Relationships:**
+```
+Patient (1) → (1) User Account
+Patient (1) → (1) NGO (optional)
+Patient (1) → (Many) Consultations
+Patient (1) → (Many) Appointments
+Patient (1) → (Many) Medicine Requests
+Patient (1) → (Many) Sponsorships
+Patient (1) → (Many) Mental Support Sessions
+```
 
 ---
 
-### 4. Create Patient Profile
-**POST** `/api/Patients`
+## **Key Features and Capabilities**
 
-Creates a new patient profile.
+### **1. Comprehensive Profile Management**
+- **Detailed patient demographics** including name, date of birth, gender
+- **Medical history documentation** with structured and free-text options
+- **Blood type tracking** for emergency and transfusion purposes
+- **NGO affiliation management** for sponsored healthcare programs
+- **Age calculation** and demographic categorization
 
-#### Authorization
-- Roles: Admin, Manager
+### **2. Service Integration Tracking**
+- **Consultation history** - All medical consultations with dates and outcomes
+- **Appointment tracking** - Scheduled and completed medical appointments
+- **Medicine request history** - Record of all medication requests and fulfillment
+- **Sponsorship participation** - Medical funding program involvement
+- **Mental health sessions** - Therapy and counseling session tracking
 
-#### Request Body
+### **3. Advanced Search and Filtering**
+- **Multi-criteria patient search** by name, demographics, or medical history
+- **Blood type filtering** for donor matching or medical planning
+- **NGO-based grouping** for program management
+- **Age range filtering** for pediatric or geriatric care planning
+- **Medical history presence detection** for comprehensive care identification
+
+### **4. Analytics and Reporting**
+- **Demographic statistics** - Age, gender, blood type distributions
+- **Service utilization metrics** - Consultation, appointment, medication patterns
+- **Growth tracking** - New patient registrations over time
+- **Chronic condition identification** - Automatic detection from medical history
+- **Healthcare engagement scoring** - Patient activity level assessment
+
+---
+
+## **API Endpoints Reference**
+
+### **Base URL:** `/api/Patients`
+
+### **1. Retrieve All Patients**
+```
+GET /api/Patients
+```
+**Purpose:** Retrieve patient records with advanced filtering, sorting, and pagination
+
+**Use Case:** Healthcare administrator managing patient database or doctor reviewing patient roster
+
+**Authorization:** Admin, Manager, Doctor roles required
+
+**Query Parameters:**
+- `search=` - Search in patient name or medical history
+- `gender=` - Filter by gender (Male/Female)
+- `bloodType=` - Filter by blood type (A+, B-, O+, etc.)
+- `ngoId=` - Filter by NGO affiliation
+- `minAge=` and `maxAge=` - Age range filtering
+- `hasMedicalHistory=` - Filter patients with/without medical history
+- `page=` and `pageSize=` - Pagination controls
+- `sortBy=` and `sortDesc=` - Sorting options (name, age, gender, bloodtype)
+
+**Example Request:**
+```http
+GET /api/Patients?search=Ahmed&bloodType=O+&minAge=18&maxAge=60&page=1&pageSize=20&sortBy=name&sortDesc=false
+```
+
+### **2. Create New Patient Profile**
+```
+POST /api/Patients
+```
+**Purpose:** Register a new patient in the system
+
+**Use Case:** Patient registration during first platform use or administrator adding patient records
+
+**Authorization:** Admin, Manager roles required
+
+**Request Body:**
 ```json
 {
-  "patientName": "Jane Smith",
-  "medicalHistory": "Diabetes type 2, controlled with medication",
-  "dateOfBirth": "1990-08-22",
-  "gender": "Female",
+  "patientName": "Ahmed Mohammed",
+  "medicalHistory": "Type 2 diabetes diagnosed 2018, hypertension managed with medication",
+  "dateOfBirth": "1985-05-15",
+  "gender": "Male",
   "bloodType": "O+",
-  "userId": 105,
-  "ngoId": 3
+  "userId": 123,
+  "ngoId": 456
 }
 ```
 
-#### Validation Rules
-- `patientName`: Required, 3-50 characters
-- `medicalHistory`: Optional, max 1000 characters
-- `dateOfBirth`: Valid date format
-- `gender`: Must be "Male" or "Female"
-- `bloodType`: Must match valid blood type pattern (A+, A-, B+, B-, AB+, AB-, O+, O-)
-- `userId`: Required, must exist in Users table
-- `ngoId`: Optional, must exist in NGOs table if provided
+**Validation Rules:**
+- Patient name required (3-50 characters)
+- User must exist in the system
+- Blood type must follow standard format (A+, A-, B+, B-, O+, O-, AB+, AB-)
+- Date of birth must be valid date
+- Gender must be Male or Female
+- NGO must exist if provided
 
-#### Response
+### **3. Retrieve Specific Patient**
+```
+GET /api/Patients/{id}
+```
+**Purpose:** Get detailed information about a specific patient
+
+**Use Case:** Doctor reviewing patient profile before consultation or patient viewing own profile
+
+**Authorization:** Admin, Manager, Doctor, Patient roles (patients can only view own profile)
+
+### **4. Retrieve Patient by User ID**
+```
+GET /api/Patients/user/{userId}
+```
+**Purpose:** Get patient profile associated with a specific user account
+
+**Use Case:** User accessing their patient profile or administrator finding patient by user account
+
+**Authorization:** Admin, Manager, Doctor, Patient roles
+
+### **5. Update Patient Profile**
+```
+PUT /api/Patients/{id}
+```
+**Purpose:** Update existing patient information
+
+**Use Case:** Patient updating personal information or doctor adding to medical history
+
+**Authorization:** Admin, Manager, Patient roles (patients can only update own profile)
+
+**Request Body (Partial updates supported):**
 ```json
 {
-  "patientId": 156,
-  "patientName": "Jane Smith",
-  "medicalHistory": "Diabetes type 2, controlled with medication",
-  "dateOfBirth": "1990-08-22",
-  "gender": "Female",
+  "patientName": "Ahmed Mohammed Ali",
+  "medicalHistory": "Type 2 diabetes diagnosed 2018, hypertension managed with medication. Allergy: Penicillin.",
   "bloodType": "O+",
-  "userId": 105,
-  "ngoId": 3,
-  "user": {
-    "firstName": "Jane",
-    "lastName": "Smith",
-    "email": "jane.smith@example.com"
-  },
-  "ngo": {
-    "ngoId": 3,
-    "organizationName": "Medical Aid Foundation"
-  },
-  "totalConsultations": 0,
-  "totalAppointments": 0,
-  "totalMedicineRequests": 0,
-  "age": 33,
-  "isActive": true
+  "ngoId": 789
 }
 ```
 
-#### Business Logic
-1. Validates user exists
-2. Updates user role to "Patient" if needed
-3. Validates NGO exists if provided
-4. Creates patient profile linked to user
-5. Returns complete profile with user data
+### **6. Delete Patient Profile**
+```
+DELETE /api/Patients/{id}
+```
+**Purpose:** Remove a patient from the system
 
-#### HTTP Status Codes
-- **201 Created** - Patient created successfully
-- **400 Bad Request** - Invalid data or validation errors
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - User or NGO not found
+**Use Case:** Administrator cleaning up duplicate records or handling data privacy requests
 
----
+**Authorization:** Admin role only
 
-### 5. Update Patient Profile
-**PUT** `/api/Patients/{id}`
+**Business Rules:**
+- Cannot delete patients with related records (consultations, appointments, etc.)
+- User account role is updated if this was their only patient profile
+- Comprehensive validation before deletion
 
-Updates an existing patient profile.
+### **7. Toggle Active Status**
+```
+POST /api/Patients/{id}/toggle-status
+```
+**Purpose:** Activate or deactivate patient profile
 
-#### Authorization
-- Roles: Admin, Manager, Patient (own data only)
+**Use Case:** Temporarily disable patient access or reactivate dormant accounts
 
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | integer | Yes | Patient ID |
+**Authorization:** Admin, Manager roles required
 
-#### Request Body
+### **8. Get Available Blood Types**
+```
+GET /api/Patients/blood-types
+```
+**Purpose:** Retrieve all blood types present in the patient database
+
+**Use Case:** Blood donation program planning or emergency blood matching
+
+**Authorization:** Admin, Manager, Doctor roles required
+
+**Response Example:**
 ```json
-{
-  "patientName": "Jane Smith Updated",
-  "medicalHistory": "Updated medical information with recent tests",
-  "bloodType": "O-",
-  "ngoId": 4
-}
+["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]
 ```
 
-#### Response
+### **9. Get Patient Statistics**
+```
+GET /api/Patients/stats
+```
+**Purpose:** Get comprehensive patient demographic and health statistics
+
+**Use Case:** Healthcare administrator dashboard or public health planning
+
+**Authorization:** Admin, Manager roles required
+
+**Response Example:**
 ```json
 {
-  "patientId": 1,
-  "patientName": "Jane Smith Updated",
-  "medicalHistory": "Updated medical information with recent tests",
-  "dateOfBirth": "1990-08-22",
-  "gender": "Female",
-  "bloodType": "O-",
-  "userId": 105,
-  "ngoId": 4,
-  "user": {
-    "firstName": "Jane",
-    "lastName": "Smith",
-    "email": "jane.smith@example.com"
-  },
-  "ngo": {
-    "ngoId": 4,
-    "organizationName": "New Health Organization"
-  },
-  "totalConsultations": 12,
-  "totalAppointments": 8,
-  "totalMedicineRequests": 3,
-  "age": 33,
-  "isActive": true
-}
-```
-
-#### Partial Update Support
-- Only provided fields are updated
-- Null values are ignored (not set to null)
-- NGO validated for existence if provided
-- Access control: Patients can only update their own profile
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **400 Bad Request** - Invalid data or validation errors
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions or not owner
-- **404 Not Found** - Patient not found
-
----
-
-### 6. Delete Patient Profile
-**DELETE** `/api/Patients/{id}`
-
-Permanently deletes a patient profile.
-
-#### Authorization
-- Roles: Admin only
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | integer | Yes | Patient ID |
-
-#### Response
-- **204 No Content** - Successful deletion (no response body)
-
-#### Deletion Logic
-1. Checks for related records (consultations, appointments, medicine requests)
-2. Removes patient profile from database
-3. Updates user role if no other patient profiles exist
-4. Maintains user account (doesn't delete user)
-5. Consider soft delete for audit trails
-
-#### HTTP Status Codes
-- **204 No Content** - Success
-- **400 Bad Request** - Patient has related records
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions (Admin only)
-- **404 Not Found** - Patient not found
-
----
-
-### 7. Toggle Patient Active Status
-**POST** `/api/Patients/{id}/toggle-status`
-
-Toggles a patient's active/inactive status.
-
-#### Authorization
-- Roles: Admin, Manager
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | integer | Yes | Patient ID |
-
-#### Response
-```json
-{
-  "message": "Active status toggled successfully"
-}
-```
-
-#### Availability Logic
-- Toggles between active/inactive states
-- Affects system access and notifications
-- Can be based on account status or manual setting
-- Real-time updates for appointment system
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - Patient not found
-
----
-
-### 8. Get All Blood Types
-**GET** `/api/Patients/blood-types`
-
-Retrieves all unique blood types present in the patient system.
-
-#### Authorization
-- Roles: Admin, Manager, Doctor
-
-#### Response
-```json
-[
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-"
-]
-```
-
-#### Use Cases
-- Populate blood type dropdowns in UI
-- Filter patients by blood type
-- Report on blood type distribution
-- Emergency blood matching
-
-#### HTTP Status Codes
-- **200 OK** - Success
-
----
-
-### 9. Get Patient Statistics
-**GET** `/api/Patients/stats`
-
-Retrieves comprehensive patient statistics.
-
-#### Authorization
-- Roles: Admin, Manager
-
-#### Response
-```json
-{
-  "totalPatients": 245,
+  "totalPatients": 1250,
   "genderDistribution": {
-    "Male": 125,
-    "Female": 120
+    "Male": 650,
+    "Female": 580,
+    "Unknown": 20
   },
   "bloodTypeDistribution": {
-    "A+": 65,
-    "O+": 70,
-    "B+": 50,
-    "AB+": 20,
-    "A-": 15,
-    "O-": 10,
-    "B-": 8,
-    "AB-": 7
+    "O+": 450,
+    "A+": 320,
+    "B+": 280,
+    "AB+": 100,
+    "O-": 50,
+    "A-": 30,
+    "B-": 15,
+    "AB-": 5
   },
   "averageAge": 42.5,
-  "patientsWithMedicalHistory": 180,
-  "newPatientsThisMonth": 25
+  "patientsWithMedicalHistory": 850,
+  "newPatientsThisMonth": 45
 }
 ```
 
-#### Statistics Included
-- **Total Patients**: Count of all patients in system
-- **Gender Distribution**: Breakdown by gender
-- **Blood Type Distribution**: Breakdown by blood type
-- **Average Age**: Mean age of patients
-- **Patients with Medical History**: Count of patients with recorded medical history
-- **New Patients This Month**: Patients added in last 30 days
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-
----
-
-### 10. Get Patients by NGO
-**GET** `/api/Patients/ngo/{ngoId}`
-
-Retrieves all patients associated with a specific NGO.
-
-#### Authorization
-- Roles: Admin, Manager
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| ngoId | integer | Yes | NGO ID |
-
-#### Response
-```json
-[
-  {
-    "patientId": 1,
-    "patientName": "John Doe",
-    "medicalHistory": "Previous surgery",
-    "dateOfBirth": "1985-05-15",
-    "gender": "Male",
-    "bloodType": "A+",
-    "userId": 101,
-    "ngoId": 5,
-    "user": {
-      "firstName": "John",
-      "lastName": "Doe",
-      "email": "john.doe@example.com"
-    },
-    "totalConsultations": 12,
-    "totalAppointments": 8,
-    "totalMedicineRequests": 3,
-    "age": 38,
-    "isActive": true
-  }
-]
+### **10. Get Patients by NGO**
 ```
-
-#### NGO Matching
-- Exact NGO ID match
-- Includes patient details with user information
-- Useful for NGO reporting and management
-- Supports sponsorship tracking
-
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - NGO not found or no patients
-
----
-
-### 11. Get Patients by Blood Type
-**GET** `/api/Patients/blood-type/{bloodType}`
-
-Retrieves all patients with a specific blood type.
-
-#### Authorization
-- Roles: Admin, Manager, Doctor
-
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| bloodType | string | Yes | Blood type (e.g., A+, O-) |
-
-#### Response
-```json
-[
-  {
-    "patientId": 1,
-    "patientName": "John Doe",
-    "medicalHistory": "Previous surgery",
-    "dateOfBirth": "1985-05-15",
-    "gender": "Male",
-    "bloodType": "A+",
-    "userId": 101,
-    "ngoId": 5,
-    "user": {
-      "firstName": "John",
-      "lastName": "Doe",
-      "email": "john.doe@example.com"
-    },
-    "totalConsultations": 12,
-    "totalAppointments": 8,
-    "totalMedicineRequests": 3,
-    "age": 38,
-    "isActive": true
-  }
-]
+GET /api/Patients/ngo/{ngoId}
 ```
+**Purpose:** Retrieve all patients affiliated with a specific NGO
 
-#### Blood Type Matching
-- Case-sensitive exact match
-- Validates blood type format
-- Useful for medical emergencies and blood donation
-- Supports donor-recipient matching
+**Use Case:** NGO administrator managing their patient cohort or program evaluation
 
-#### HTTP Status Codes
-- **200 OK** - Success
-- **400 Bad Request** - Invalid blood type format
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
-- **404 Not Found** - No patients with this blood type
+**Authorization:** Admin, Manager roles required
 
----
+### **11. Get Patients by Blood Type**
+```
+GET /api/Patients/blood-type/{bloodType}
+```
+**Purpose:** Find all patients with a specific blood type
 
-### 12. Get Patients Medical Summary
-**GET** `/api/Patients/medical-summary`
+**Use Case:** Emergency blood donor matching or blood type-specific medical planning
 
-Retrieves a medical summary for all patients, including chronic condition detection.
+**Authorization:** Admin, Manager, Doctor roles required
 
-#### Authorization
-- Roles: Admin, Manager, Doctor
+### **12. Get Medical Summary for All Patients**
+```
+GET /api/Patients/medical-summary
+```
+**Purpose:** Retrieve condensed medical information for all patients
 
-#### Response
+**Use Case:** Doctor reviewing patient panel or administrator assessing healthcare needs
+
+**Authorization:** Admin, Manager, Doctor roles required
+
+**Response Example:**
 ```json
 [
   {
     "patientId": 1,
-    "patientName": "John Doe",
-    "bloodType": "A+",
+    "patientName": "Ahmed Mohammed",
+    "bloodType": "O+",
     "hasMedicalHistory": true,
-    "totalConsultations": 12,
+    "totalConsultations": 5,
     "totalMedicineRequests": 3,
-    "lastConsultationDate": "2024-01-15T10:30:00Z",
+    "lastConsultationDate": "2024-01-10",
     "hasChronicConditions": true
   }
 ]
 ```
 
-#### Medical Summary Features
-- **Chronic Condition Detection**: Automatically detects conditions like diabetes, hypertension, asthma
-- **Consultation History**: Total number of consultations
-- **Medicine Usage**: Total medicine requests
-- **Last Activity**: Most recent consultation date
-- **Medical History Flag**: Indicates if patient has recorded medical history
+### **13. Check Patient Existence**
+```
+GET /api/Patients/exists/{id}
+```
+**Purpose:** Verify if a patient ID exists in the system
 
-#### Chronic Condition Detection Logic
-The system scans medical history for keywords:
-- "diabetes" (case-insensitive)
-- "hypertension" (case-insensitive)
-- "asthma" (case-insensitive)
+**Use Case:** Form validation or system integration verification
 
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
+**Authorization:** Admin, Manager, Doctor roles required
+
+### **14. Get Total Patient Count**
+```
+GET /api/Patients/count
+```
+**Purpose:** Get total number of patients in the system
+
+**Use Case:** Dashboard statistics or system capacity planning
+
+**Authorization:** Admin, Manager roles required
 
 ---
 
-### 13. Check Patient Exists
-**GET** `/api/Patients/exists/{id}`
+## **Patient Profile Structure**
 
-Checks if a patient with the given ID exists in the system.
+### **Core Information:**
+1. **Personal Details**
+   - Full name
+   - Date of birth (with automatic age calculation)
+   - Gender
+   - Blood type (with validation)
 
-#### Authorization
-- Roles: Admin, Manager, Doctor
+2. **Medical Information**
+   - Comprehensive medical history (text field)
+   - Automatic chronic condition detection
+   - Allergy tracking (from medical history text)
 
-#### Path Parameters
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| id | integer | Yes | Patient ID |
+3. **System Integration**
+   - Linked user account
+   - NGO affiliation (optional)
+   - Service usage statistics
 
-#### Response
+4. **Derived Statistics**
+   - Total consultations count
+   - Total appointments count
+   - Total medicine requests count
+   - Last consultation date
+   - Healthcare engagement level
+
+### **Medical History Format:**
+The medical history field supports both structured and free-text formats:
+
 ```json
-true
-```
-or
-```json
-false
+"MedicalHistory": "Type 2 diabetes diagnosed 2018, managed with Metformin 500mg twice daily. 
+Hypertension diagnosed 2020, managed with Lisinopril 10mg daily. 
+Allergies: Penicillin, Shellfish. 
+Previous surgeries: Appendectomy 2015. 
+Family history: Father - Heart disease at age 55."
 ```
 
-#### Use Cases
-- Validate patient ID before operations
-- Prevent duplicate patient creation
-- Patient verification workflows
-- Compliance monitoring
-
-#### HTTP Status Codes
-- **200 OK** - Success (returns boolean)
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
+**Automatic Detection:**
+- Chronic conditions: diabetes, hypertension, asthma, etc.
+- Allergies: medication, food, environmental
+- Surgeries and procedures
+- Family medical history
 
 ---
 
-### 14. Get Total Patients Count
-**GET** `/api/Patients/count`
+## **Security and Privacy Considerations**
 
-Retrieves the total count of patients in the system.
+### **Access Control Matrix:**
 
-#### Authorization
-- Roles: Admin, Manager
+| Action | Patient | Doctor | Manager | Admin |
+|--------|---------|--------|---------|-------|
+| View all patients | No | Yes | Yes | Yes |
+| View own profile | Yes | N/A | N/A | N/A |
+| View specific patient | No | Assigned only | Yes | Yes |
+| Create patient | No | No | Yes | Yes |
+| Update own profile | Yes | N/A | N/A | N/A |
+| Update other profiles | No | Assigned only | Yes | Yes |
+| Delete patient | No | No | No | Yes |
+| View statistics | No | No | Yes | Yes |
+| Export patient data | No | No | No | Yes |
 
-#### Response
-```json
-245
-```
+### **Data Protection Measures:**
 
-#### Use Cases
-- Dashboard statistics
-- System monitoring
-- Capacity planning
-- Performance metrics
+1. **Medical Data Privacy**
+   - Sensitive health information access controls
+   - Audit logging of all medical data access
+   - Encryption of sensitive medical history
+   - Consent-based data sharing
 
-#### HTTP Status Codes
-- **200 OK** - Success
-- **401 Unauthorized** - Missing or invalid token
-- **403 Forbidden** - Insufficient permissions
+2. **Role-Based Restrictions**
+   - Patients can only access their own data
+   - Doctors can only access their assigned patients
+   - Managers have broader but still limited access
+   - Admins have full access with auditing
+
+3. **Compliance Features**
+   - GDPR-compliant data handling
+   - HIPAA-equivalent privacy protection
+   - Right to erasure implementation
+   - Data portability capabilities
+
+### **Audit Trail:**
+- All profile creation and modification logging
+- Medical history access tracking
+- Export and data sharing records
+- Failed access attempt monitoring
 
 ---
 
-## Data Transfer Objects (DTOs)
+## **Business Logic and Validation Rules**
 
-### CreatePatientDto
+### **Patient Creation Rules:**
+
+1. **User Validation**
+   ```csharp
+   var user = await _context.Users.FindAsync(patientDto.UserId);
+   if (user == null)
+       throw new ArgumentException("User not found");
+   
+   // Update user role to Patient
+   if (user.Role != "Patient")
+   {
+       user.Role = "Patient";
+       _context.Users.Update(user);
+   }
+   ```
+
+2. **Blood Type Validation**
+   ```csharp
+   private bool IsValidBloodType(string bloodType)
+   {
+       var validTypes = new[] { "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-" };
+       return validTypes.Contains(bloodType);
+   }
+   ```
+
+3. **Age Calculation**
+   ```csharp
+   public int? CalculateAge(DateTime? dateOfBirth)
+   {
+       if (!dateOfBirth.HasValue) return null;
+       
+       var today = DateTime.Today;
+       var age = today.Year - dateOfBirth.Value.Year;
+       
+       // Adjust if birthday hasn't occurred this year
+       if (dateOfBirth.Value.Date > today.AddYears(-age)) 
+           age--;
+           
+       return age;
+   }
+   ```
+
+### **Deletion Protection Rules:**
+
+1. **Related Data Check**
+   ```csharp
+   if (patient.Consultations.Any() || 
+       patient.Appointments.Any() || 
+       patient.MedicineRequests.Any())
+   {
+       throw new InvalidOperationException(
+           "Cannot delete patient with related records. " +
+           "Please delete related records first.");
+   }
+   ```
+
+2. **User Role Management**
+   ```csharp
+   // Check if this is the user's only patient profile
+   var otherPatientProfiles = await _context.Patients
+       .CountAsync(p => p.UserId == patient.UserId && p.PatientId != id);
+   
+   if (otherPatientProfiles == 0)
+   {
+       // Revert user role to default
+       user.Role = "User";
+       _context.Users.Update(user);
+   }
+   ```
+
+### **Medical History Analysis:**
+
 ```csharp
-public class CreatePatientDto
+public MedicalHistoryAnalysis AnalyzeMedicalHistory(string medicalHistory)
 {
-    [Required]
-    [StringLength(50, MinimumLength = 3)]
-    public string PatientName { get; set; } = string.Empty;
-
-    [StringLength(1000)]
-    public string? MedicalHistory { get; set; }
-
-    [DataType(DataType.Date)]
-    public DateTime? DateOfBirth { get; set; }
-
-    [RegularExpression("^(Male|Female)$")]
-    public string? Gender { get; set; }
-
-    [RegularExpression("^(A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-)$")]
-    public string? BloodType { get; set; }
-
-    [Required]
-    public int UserId { get; set; }
-
-    public int? NGOId { get; set; }
-}
-```
-
-### PatientDto
-```csharp
-public class PatientDto
-{
-    public int PatientId { get; set; }
-    public string PatientName { get; set; } = string.Empty;
-    public string? MedicalHistory { get; set; }
-    public DateTime? DateOfBirth { get; set; }
-    public string? Gender { get; set; }
-    public string? BloodType { get; set; }
-    public int? UserId { get; set; }
-    public int? NGOId { get; set; }
-    public UserDto? User { get; set; }
-    public NGODto? NGO { get; set; }
-    public int TotalConsultations { get; set; }
-    public int TotalAppointments { get; set; }
-    public int TotalMedicineRequests { get; set; }
-    public int? Age { get; set; }
-    public bool IsActive { get; set; } = true;
-}
-```
-
-### PatientFilterDto
-```csharp
-public class PatientFilterDto
-{
-    public string? Search { get; set; }
-    public string? Gender { get; set; }
-    public string? BloodType { get; set; }
-    public int? NGOId { get; set; }
-    public int? MinAge { get; set; }
-    public int? MaxAge { get; set; }
-    public bool? HasMedicalHistory { get; set; }
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 10;
-    public string? SortBy { get; set; }
-    public bool SortDesc { get; set; } = false;
-}
-```
-
-### UpdatePatientDto
-```csharp
-public class UpdatePatientDto
-{
-    [StringLength(50, MinimumLength = 3)]
-    public string? PatientName { get; set; }
-
-    [StringLength(1000)]
-    public string? MedicalHistory { get; set; }
-
-    [DataType(DataType.Date)]
-    public DateTime? DateOfBirth { get; set; }
-
-    [RegularExpression("^(Male|Female)$")]
-    public string? Gender { get; set; }
-
-    [RegularExpression("^(A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-)$")]
-    public string? BloodType { get; set; }
-
-    public int? NGOId { get; set; }
-}
-```
-
-### PatientMedicalSummaryDto
-```csharp
-public class PatientMedicalSummaryDto
-{
-    public int PatientId { get; set; }
-    public string PatientName { get; set; } = string.Empty;
-    public string? BloodType { get; set; }
-    public bool HasMedicalHistory { get; set; }
-    public int TotalConsultations { get; set; }
-    public int TotalMedicineRequests { get; set; }
-    public DateTime? LastConsultationDate { get; set; }
-    public bool HasChronicConditions { get; set; }
-}
-```
-
-### PatientStatsDto
-```csharp
-public class PatientStatsDto
-{
-    public int TotalPatients { get; set; }
-    public Dictionary<string, int> GenderDistribution { get; set; } = new();
-    public Dictionary<string, int> BloodTypeDistribution { get; set; } = new();
-    public double AverageAge { get; set; }
-    public int PatientsWithMedicalHistory { get; set; }
-    public int NewPatientsThisMonth { get; set; }
-}
-```
-
-### NGODto
-```csharp
-public class NGODto
-{
-    public int NGOId { get; set; }
-    public string OrganizationName { get; set; } = string.Empty;
-    public string? ContactInfo { get; set; }
-    public string? Email { get; set; }
-    public string? Phone { get; set; }
+    var analysis = new MedicalHistoryAnalysis();
+    
+    if (string.IsNullOrEmpty(medicalHistory))
+        return analysis;
+    
+    // Chronic condition detection
+    analysis.HasDiabetes = medicalHistory.Contains("diabetes", StringComparison.OrdinalIgnoreCase);
+    analysis.HasHypertension = medicalHistory.Contains("hypertension", StringComparison.OrdinalIgnoreCase);
+    analysis.HasAsthma = medicalHistory.Contains("asthma", StringComparison.OrdinalIgnoreCase);
+    
+    // Allergy detection
+    analysis.Allergies = ExtractAllergies(medicalHistory);
+    
+    // Surgery detection
+    analysis.PreviousSurgeries = ExtractSurgeries(medicalHistory);
+    
+    return analysis;
 }
 ```
 
 ---
 
-## Service Layer
+## **Integration with Other Platform Components**
 
-### IPatientService Interface
-```csharp
-public interface IPatientService
-{
-    Task<PagedResult<PatientDto>> GetPatientsAsync(PatientFilterDto filter);
-    Task<PatientDto?> GetPatientByIdAsync(int id);
-    Task<PatientDto?> GetPatientByUserIdAsync(int userId);
-    Task<PatientDto> CreatePatientAsync(CreatePatientDto patientDto);
-    Task<PatientDto?> UpdatePatientAsync(int id, UpdatePatientDto patientDto);
-    Task<bool> DeletePatientAsync(int id);
-    Task<bool> ToggleActiveStatusAsync(int id);
-    Task<IEnumerable<string>> GetBloodTypesAsync();
-    Task<PatientStatsDto> GetPatientStatsAsync();
-    Task<IEnumerable<PatientDto>> GetPatientsByNGOAsync(int ngoId);
-    Task<IEnumerable<PatientDto>> GetPatientsByBloodTypeAsync(string bloodType);
-    Task<bool> PatientExistsAsync(int id);
-    Task<int> GetTotalPatientsCountAsync();
-    Task<IEnumerable<PatientMedicalSummaryDto>> GetPatientsMedicalSummaryAsync();
-}
-```
+### **1. User Management Integration**
+- **Seamless user-patient linking** during registration
+- **Automatic role assignment** when creating patient profile
+- **Single sign-on experience** across platform services
+- **Unified authentication** for all patient interactions
 
-### Key Service Methods
+### **2. Healthcare Services Integration**
+- **Consultation history tracking** from Consultation module
+- **Appointment scheduling** integration with Appointments module
+- **Medicine request processing** with Pharmacy module
+- **Mental health session management** with Mental Support module
+- **Sponsorship participation** with Donations module
 
-#### CreatePatientAsync
-```csharp
-public async Task<PatientDto> CreatePatientAsync(CreatePatientDto patientDto)
-{
-    // Validate user exists
-    var user = await _context.Users.FindAsync(patientDto.UserId);
-    if (user == null)
-        throw new ArgumentException("User not found");
+### **3. Analytics and Reporting Integration**
+- **Demographic data feeding** into health statistics
+- **Service utilization patterns** for resource planning
+- **Growth trend analysis** for platform expansion
+- **Outcome measurement** for quality improvement
 
-    // Update user role to Patient if not already
-    if (user.Role != "Patient")
-    {
-        user.Role = "Patient";
-        _context.Users.Update(user);
-    }
+### **4. Emergency Services Integration**
+- **Blood type availability** for emergency situations
+- **Critical medical information** for first responders
+- **Emergency contact integration** (future enhancement)
+- **Medical alert system** (future enhancement)
 
-    // Validate NGO exists if provided
-    if (patientDto.NGOId.HasValue)
-    {
-        var ngoExists = await _context.NGOs.AnyAsync(n => n.NGOId == patientDto.NGOId.Value);
-        if (!ngoExists)
-            throw new ArgumentException("NGO not found");
-    }
-
-    var patient = new Patient
-    {
-        PatientName = patientDto.PatientName.Trim(),
-        MedicalHistory = patientDto.MedicalHistory?.Trim(),
-        DateOfBirth = patientDto.DateOfBirth,
-        Gender = patientDto.Gender,
-        BloodType = patientDto.BloodType,
-        UserId = patientDto.UserId,
-        NGOId = patientDto.NGOId
-    };
-
-    _context.Patients.Add(patient);
-    await _context.SaveChangesAsync();
-
-    _logger.LogInformation("Patient {PatientId} created successfully for user {UserId}",
-        patient.PatientId, patientDto.UserId);
-
-    return await GetPatientByIdAsync(patient.PatientId);
-}
-```
-
-#### GetPatientStatsAsync
-```csharp
-public async Task<PatientStatsDto> GetPatientStatsAsync()
-{
-    var totalPatients = await _context.Patients.CountAsync();
-
-    var genderStats = await _context.Patients
-        .GroupBy(p => p.Gender ?? "Unknown")
-        .Select(g => new { Gender = g.Key, Count = g.Count() })
-        .ToDictionaryAsync(x => x.Gender, x => x.Count);
-
-    var bloodTypeStats = await _context.Patients
-        .Where(p => p.BloodType != null)
-        .GroupBy(p => p.BloodType!)
-        .Select(g => new { BloodType = g.Key, Count = g.Count() })
-        .ToDictionaryAsync(x => x.BloodType, x => x.Count);
-
-    var averageAge = await _context.Patients
-        .Where(p => p.DateOfBirth.HasValue)
-        .AverageAsync(p => (double)(DateTime.UtcNow.Year - p.DateOfBirth.Value.Year));
-
-    var patientsWithMedicalHistory = await _context.Patients
-        .CountAsync(p => !string.IsNullOrEmpty(p.MedicalHistory));
-
-    var newPatientsThisMonth = await _context.Patients
-        .Where(p => p.User.CreatedAt >= DateTime.UtcNow.AddMonths(-1))
-        .CountAsync();
-
-    return new PatientStatsDto
-    {
-        TotalPatients = totalPatients,
-        GenderDistribution = genderStats,
-        BloodTypeDistribution = bloodTypeStats,
-        AverageAge = Math.Round(averageAge, 1),
-        PatientsWithMedicalHistory = patientsWithMedicalHistory,
-        NewPatientsThisMonth = newPatientsThisMonth
-    };
-}
-```
+### **5. NGO and Community Integration**
+- **Program participant tracking** for NGOs
+- **Community health needs assessment**
+- **Targeted service delivery** based on demographics
+- **Outreach program effectiveness measurement**
 
 ---
 
-## Architecture Patterns
+## **Performance Optimization**
 
-### Domain-Driven Design
-```csharp
-public class Patient : IAggregateRoot
-{
-    public int PatientId { get; private set; }
-    public string PatientName { get; private set; }
-    public string? MedicalHistory { get; private set; }
-    public string? BloodType { get; private set; }
-    public bool IsActive { get; private set; }
+### **Database Optimization:**
 
-    public void UpdateMedicalHistory(string medicalHistory)
-    {
-        if (string.IsNullOrWhiteSpace(medicalHistory))
-            throw new ArgumentException("Medical history cannot be empty");
-
-        MedicalHistory = medicalHistory;
-        AddDomainEvent(new PatientMedicalHistoryUpdatedEvent(this));
-    }
-
-    public void UpdateBloodType(string bloodType)
-    {
-        if (string.IsNullOrWhiteSpace(bloodType))
-            throw new ArgumentException("Blood type cannot be empty");
-
-        if (!IsValidBloodType(bloodType))
-            throw new ArgumentException("Invalid blood type format");
-
-        BloodType = bloodType;
-        AddDomainEvent(new PatientBloodTypeUpdatedEvent(this));
-    }
-
-    public void SetActiveStatus(bool isActive, string reason = null)
-    {
-        IsActive = isActive;
-        var statusEvent = isActive ?
-            new PatientActivatedEvent(this, reason) :
-            new PatientDeactivatedEvent(this, reason);
-
-        AddDomainEvent(statusEvent);
-    }
-
-    private bool IsValidBloodType(string bloodType)
-    {
-        var validBloodTypes = new[] 
-        {
-            "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"
-        };
-        return validBloodTypes.Contains(bloodType);
-    }
-}
-```
-
-### CQRS Pattern for Patient Queries
-```csharp
-public interface IPatientQueryService
-{
-    Task<PatientDetailDto> GetPatientDetailAsync(int patientId);
-    Task<PagedResult<PatientSearchResultDto>> SearchPatientsAsync(PatientSearchQuery query);
-    Task<IEnumerable<PatientMedicalHistoryDto>> GetPatientMedicalHistoryAsync(int patientId);
-    Task<PatientStatisticsDto> GetPatientStatisticsAsync(int patientId);
-}
-
-public interface IPatientCommandService
-{
-    Task<int> RegisterPatientAsync(RegisterPatientCommand command);
-    Task UpdatePatientProfileAsync(UpdatePatientProfileCommand command);
-    Task SetPatientActiveStatusAsync(SetPatientActiveStatusCommand command);
-    Task DeletePatientAsync(DeletePatientCommand command);
-}
-```
-
----
-
-## Security & Privacy
-
-### Medical Data Protection
-```csharp
-public class MedicalDataProtectionService
-{
-    private readonly IDataProtector _protector;
-
-    public MedicalDataProtectionService(IDataProtectionProvider provider)
-    {
-        _protector = provider.CreateProtector("MedicalHistory");
-    }
-
-    public string ProtectMedicalHistory(string medicalHistory)
-    {
-        // Encrypt sensitive medical information
-        return _protector.Protect(medicalHistory);
-    }
-
-    public string UnprotectMedicalHistory(string protectedMedicalHistory)
-    {
-        // Decrypt for authorized access
-        return _protector.Unprotect(protectedMedicalHistory);
-    }
-
-    public string MaskSensitiveInfo(string medicalHistory)
-    {
-        // Mask sensitive information for limited view
-        var sensitiveKeywords = new[] 
-        {
-            "HIV", "AIDS", "mental health", "suicide", 
-            "addiction", "STD", "cancer"
-        };
-
-        foreach (var keyword in sensitiveKeywords)
-        {
-            if (medicalHistory.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-            {
-                return "[Sensitive medical information - Doctor access required]";
-            }
-        }
-
-        return medicalHistory;
-    }
-}
-```
-
-### Role-Based Access Control
-```csharp
-public class PatientAuthorizationHandler : AuthorizationHandler<PatientAccessRequirement>
-{
-    protected override Task HandleRequirementAsync(
-        AuthorizationHandlerContext context,
-        PatientAccessRequirement requirement)
-    {
-        var user = context.User;
-        var patientId = requirement.PatientId;
-
-        // Admin has full access
-        if (user.IsInRole("Admin"))
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-
-        // Manager can access most operations
-        if (user.IsInRole("Manager") && requirement.Operation != "Delete")
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-
-        // Doctor can access medical information
-        if (user.IsInRole("Doctor") && requirement.Operation == "Read")
-        {
-            context.Succeed(requirement);
-            return Task.CompletedTask;
-        }
-
-        // Patient can access own profile
-        if (user.IsInRole("Patient"))
-        {
-            var userId = user.GetUserId();
-            var patientUserId = GetPatientUserId(patientId);
-
-            if (userId == patientUserId && requirement.Operation != "Delete")
-            {
-                context.Succeed(requirement);
-                return Task.CompletedTask;
-            }
-        }
-
-        return Task.CompletedTask;
-    }
-}
-```
-
----
-
-## Performance Optimization
-
-### Database Indexing Strategy
+1. **Index Strategy:**
 ```sql
--- Essential indexes for Patients table
+-- Patient retrieval optimization
 CREATE INDEX IX_Patients_UserId ON Patients(UserId);
 CREATE INDEX IX_Patients_NGOId ON Patients(NGOId);
 CREATE INDEX IX_Patients_BloodType ON Patients(BloodType);
 CREATE INDEX IX_Patients_Gender ON Patients(Gender);
 CREATE INDEX IX_Patients_DateOfBirth ON Patients(DateOfBirth);
-CREATE INDEX IX_Patients_IsActive ON Patients(IsActive);
 
--- Composite indexes for common queries
-CREATE INDEX IX_Patients_Search ON Patients(PatientName, MedicalHistory, UserId);
-CREATE INDEX IX_Patients_Medical ON Patients(BloodType, Gender, DateOfBirth);
-CREATE INDEX IX_Patients_User_NGO ON Patients(UserId, NGOId, IsActive);
+-- Search optimization
+CREATE INDEX IX_Patients_Name_Search ON Patients(PatientName);
+CREATE INDEX IX_Patients_MedicalHistory_Search ON Patients(MedicalHistory(255));
 ```
 
-### Caching Strategy
-```csharp
-public class PatientCacheService
-{
-    private readonly IMemoryCache _cache;
-    private readonly IDistributedCache _distributedCache;
+2. **Query Optimization:**
+   - **Eager loading** of related entities (User, NGO)
+   - **Selective field projection** to minimize data transfer
+   - **Pagination implementation** for large datasets
+   - **Compiled queries** for frequently executed operations
 
-    public async Task<PatientDto> GetPatientWithCacheAsync(int patientId)
-    {
-        var cacheKey = $"patient_{patientId}";
+3. **Caching Strategy:**
+   ```csharp
+   // Cache frequently accessed patient data
+   public async Task<PatientDto?> GetPatientByIdAsync(int id)
+   {
+       var cacheKey = $"patient_{id}";
+       
+       return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+       {
+           entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+           return await GetPatientFromDatabaseAsync(id);
+       });
+   }
+   ```
 
-        // Try memory cache first
-        if (_cache.TryGetValue(cacheKey, out PatientDto cachedPatient))
-            return cachedPatient;
+### **Performance Targets:**
+- **Patient retrieval:** < 200ms for single patient
+- **List queries:** < 500ms for first page with filters
+- **Statistics generation:** < 1000ms for comprehensive stats
+- **Concurrent users:** 500+ simultaneous patient profile accesses
+- **Data export:** Efficient streaming for large datasets
 
-        // Try distributed cache
-        var distributedCacheData = await _distributedCache.GetStringAsync(cacheKey);
-        if (distributedCacheData != null)
-        {
-            var patient = JsonSerializer.Deserialize<PatientDto>(distributedCacheData);
-            _cache.Set(cacheKey, patient, TimeSpan.FromMinutes(5));
-            return patient;
-        }
+### **Scalability Considerations:**
+1. **Horizontal Scaling**
+   - Stateless service design
+   - Database read replicas for reporting queries
+   - Load-balanced API instances
 
-        // Load from database
-        var patient = await LoadPatientFromDatabaseAsync(patientId);
+2. **Data Partitioning**
+   - Geographic partitioning for large-scale deployment
+   - Time-based archiving for historical data
+   - Separate databases for active vs. archived patients
 
-        // Cache in both memory and distributed cache
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromMinutes(10))
-            .SetSlidingExpiration(TimeSpan.FromMinutes(2));
-
-        _cache.Set(cacheKey, patient, cacheOptions);
-        await _distributedCache.SetStringAsync(cacheKey,
-            JsonSerializer.Serialize(patient),
-            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30) });
-
-        return patient;
-    }
-
-    public async Task InvalidatePatientCacheAsync(int patientId)
-    {
-        var cacheKey = $"patient_{patientId}";
-        _cache.Remove(cacheKey);
-        await _distributedCache.RemoveAsync(cacheKey);
-    }
-}
-```
-
-### Query Optimization Techniques
-```csharp
-public class OptimizedPatientQuery
-{
-    public async Task<PagedResult<PatientSearchResultDto>> SearchPatientsOptimizedAsync(
-        PatientSearchQuery query)
-    {
-        // Use compiled query for performance
-        var compiledQuery = EF.CompileAsyncQuery(
-            (ApplicationDbContext context, string search, string bloodType, int? ngoId, bool? hasMedicalHistory) =>
-                context.Patients
-                    .AsNoTracking()
-                    .Where(p =>
-                        (string.IsNullOrEmpty(search) || p.PatientName.Contains(search) || p.MedicalHistory.Contains(search)) &&
-                        (string.IsNullOrEmpty(bloodType) || p.BloodType == bloodType) &&
-                        (!ngoId.HasValue || p.NGOId == ngoId.Value) &&
-                        (!hasMedicalHistory.HasValue || 
-                            (hasMedicalHistory.Value && !string.IsNullOrEmpty(p.MedicalHistory)) ||
-                            (!hasMedicalHistory.Value && string.IsNullOrEmpty(p.MedicalHistory))))
-                    .Select(p => new PatientSearchResultDto
-                    {
-                        PatientId = p.PatientId,
-                        PatientName = p.PatientName,
-                        BloodType = p.BloodType,
-                        Gender = p.Gender,
-                        Age = p.DateOfBirth.HasValue ? 
-                            DateTime.UtcNow.Year - p.DateOfBirth.Value.Year : null,
-                        HasMedicalHistory = !string.IsNullOrEmpty(p.MedicalHistory),
-                        NGOId = p.NGOId
-                    })
-        );
-
-        var results = await compiledQuery(_context, query.Search, query.BloodType, query.NGOId, query.HasMedicalHistory)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync();
-
-        var totalCount = await _context.Patients
-            .CountAsync(p =>
-                (string.IsNullOrEmpty(query.Search) || p.PatientName.Contains(query.Search) || p.MedicalHistory.Contains(query.Search)) &&
-                (string.IsNullOrEmpty(query.BloodType) || p.BloodType == query.BloodType) &&
-                (!query.NGOId.HasValue || p.NGOId == query.NGOId.Value) &&
-                (!query.HasMedicalHistory.HasValue || 
-                    (query.HasMedicalHistory.Value && !string.IsNullOrEmpty(p.MedicalHistory)) ||
-                    (!query.HasMedicalHistory.Value && string.IsNullOrEmpty(p.MedicalHistory))));
-
-        return new PagedResult<PatientSearchResultDto>(results, totalCount, query.Page, query.PageSize);
-    }
-}
-```
+3. **Async Processing**
+   - Background statistics generation
+   - Batch data exports
+   - Delayed medical history analysis
 
 ---
 
-## Integration Points
+## **Testing Strategy**
 
-### With Consultations System
+### **Unit Tests:**
+
 ```csharp
-public class PatientConsultationIntegrationService
-{
-    public async Task<IEnumerable<ConsultationSummary>> GetPatientConsultationsAsync(int patientId, DateTime? startDate, DateTime? endDate)
-    {
-        var patient = await _patientService.GetPatientByIdAsync(patientId);
-        if (patient == null)
-            throw new ArgumentException("Patient not found");
-
-        // Get patient's consultations
-        var consultations = await _consultationService.GetConsultationsByPatientAsync(patientId, startDate, endDate);
-
-        // Calculate consultation statistics
-        var totalConsultations = consultations.Count();
-        var completedConsultations = consultations.Count(c => c.Status == "Completed");
-        var upcomingConsultations = consultations.Count(c => c.Status == "Scheduled");
-        var averageDuration = consultations.Any() ? 
-            consultations.Average(c => (c.EndTime - c.StartTime).TotalMinutes) : 0;
-
-        return new ConsultationSummary
-        {
-            PatientId = patientId,
-            PatientName = patient.PatientName,
-            TotalConsultations = totalConsultations,
-            CompletedConsultations = completedConsultations,
-            UpcomingConsultations = upcomingConsultations,
-            CompletionRate = totalConsultations > 0 ? 
-                (double)completedConsultations / totalConsultations * 100 : 0,
-            AverageConsultationDuration = Math.Round(averageDuration, 1),
-            LastConsultationDate = consultations.Any() ? 
-                consultations.Max(c => c.StartTime) : null,
-            CommonConditions = ExtractCommonConditions(consultations)
-        };
-    }
-
-    private List<string> ExtractCommonConditions(IEnumerable<Consultation> consultations)
-    {
-        var conditions = new Dictionary<string, int>();
-        
-        foreach (var consultation in consultations)
-        {
-            if (!string.IsNullOrEmpty(consultation.Diagnosis))
-            {
-                var diagnosis = consultation.Diagnosis.ToLower();
-                if (conditions.ContainsKey(diagnosis))
-                    conditions[diagnosis]++;
-                else
-                    conditions[diagnosis] = 1;
-            }
-        }
-
-        return conditions
-            .OrderByDescending(x => x.Value)
-            .Take(5)
-            .Select(x => CultureInfo.CurrentCulture.TextInfo.ToTitleCase(x.Key))
-            .ToList();
-    }
-}
-```
-
-### With Appointments System
-```csharp
-public class PatientAppointmentService
-{
-    public async Task<bool> CanPatientScheduleAppointmentAsync(int patientId, DateTime appointmentDate)
-    {
-        var patient = await _patientService.GetPatientByIdAsync(patientId);
-        if (patient == null || !patient.IsActive)
-            return false;
-
-        // Check if patient has reached appointment limit
-        var monthlyAppointments = await _appointmentService.GetPatientAppointmentsAsync(
-            patientId, appointmentDate.AddMonths(-1), appointmentDate);
-
-        if (monthlyAppointments.Count() >= patient.MaxMonthlyAppointments)
-            return false;
-
-        // Check if patient has any upcoming appointments at same time
-        var conflictingAppointments = monthlyAppointments
-            .Where(a => a.StartTime.Date == appointmentDate.Date &&
-                       Math.Abs((a.StartTime - appointmentDate).TotalHours) < 2);
-
-        return !conflictingAppointments.Any();
-    }
-
-    public async Task<AppointmentHistory> GetPatientAppointmentHistoryAsync(int patientId, int months = 6)
-    {
-        var startDate = DateTime.UtcNow.AddMonths(-months);
-        var appointments = await _appointmentService.GetPatientAppointmentsAsync(patientId, startDate, DateTime.UtcNow);
-
-        return new AppointmentHistory
-        {
-            PatientId = patientId,
-            TotalAppointments = appointments.Count(),
-            CompletedAppointments = appointments.Count(a => a.Status == "Completed"),
-            CancelledAppointments = appointments.Count(a => a.Status == "Cancelled"),
-            NoShowAppointments = appointments.Count(a => a.Status == "NoShow"),
-            AverageWaitTime = CalculateAverageWaitTime(appointments),
-            FavoriteDoctors = GetFavoriteDoctors(appointments),
-            PreferredTimeSlots = GetPreferredTimeSlots(appointments)
-        };
-    }
-}
-```
-
-### With Medicine Requests System
-```csharp
-public class PatientMedicineService
-{
-    public async Task<MedicineUsageReport> GetPatientMedicineUsageAsync(int patientId, DateTime startDate, DateTime endDate)
-    {
-        var patient = await _patientService.GetPatientByIdAsync(patientId);
-        if (patient == null)
-            throw new ArgumentException("Patient not found");
-
-        // Get medicine requests
-        var medicineRequests = await _medicineService.GetMedicineRequestsByPatientAsync(patientId, startDate, endDate);
-
-        // Calculate usage statistics
-        var totalRequests = medicineRequests.Count();
-        var approvedRequests = medicineRequests.Count(m => m.Status == "Approved");
-        var pendingRequests = medicineRequests.Count(m => m.Status == "Pending");
-        var totalMedicines = medicineRequests.Sum(m => m.MedicineItems?.Count ?? 0);
-
-        // Group by medicine type
-        var medicineTypes = medicineRequests
-            .SelectMany(m => m.MedicineItems ?? new List<MedicineItem>())
-            .GroupBy(m => m.MedicineType)
-            .Select(g => new MedicineTypeUsage
-            {
-                Type = g.Key,
-                Count = g.Count(),
-                TotalQuantity = g.Sum(x => x.Quantity)
-            })
-            .OrderByDescending(x => x.Count)
-            .ToList();
-
-        return new MedicineUsageReport
-        {
-            PatientId = patientId,
-            PatientName = patient.PatientName,
-            Period = $"{startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}",
-            TotalRequests = totalRequests,
-            ApprovedRequests = approvedRequests,
-            PendingRequests = pendingRequests,
-            ApprovalRate = totalRequests > 0 ? (double)approvedRequests / totalRequests * 100 : 0,
-            TotalMedicines = totalMedicines,
-            MedicineTypes = medicineTypes,
-            AverageRequestProcessingTime = CalculateAverageProcessingTime(medicineRequests),
-            MostRequestedMedicine = GetMostRequestedMedicine(medicineRequests)
-        };
-    }
-}
-```
-
----
-
-## Error Handling & Validation
-
-### Custom Exceptions
-```csharp
-public class PatientException : Exception
-{
-    public PatientException(string message) : base(message) {}
-}
-
-public class PatientNotFoundException : PatientException
-{
-    public PatientNotFoundException(int patientId)
-        : base($"Patient with ID {patientId} not found") {}
-}
-
-public class PatientAccessDeniedException : PatientException
-{
-    public PatientAccessDeniedException(int patientId, int userId)
-        : base($"User {userId} does not have access to patient {patientId}") {}
-}
-
-public class PatientHasRelatedDataException : PatientException
-{
-    public PatientHasRelatedDataException(int patientId)
-        : base($"Cannot delete patient {patientId} with related consultations, appointments, or medicine requests") {}
-}
-
-public class InvalidBloodTypeException : PatientException
-{
-    public InvalidBloodTypeException(string bloodType)
-        : base($"Invalid blood type: {bloodType}. Valid types are: A+, A-, B+, B-, AB+, AB-, O+, O-") {}
-}
-```
-
-### Global Exception Handler
-```csharp
-public class GlobalExceptionMiddleware
-{
-    public async Task InvokeAsync(HttpContext context)
-    {
-        try
-        {
-            await _next(context);
-        }
-        catch (PatientNotFoundException ex)
-        {
-            context.Response.StatusCode = 404;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "PatientNotFound",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (PatientAccessDeniedException ex)
-        {
-            context.Response.StatusCode = 403;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "AccessDenied",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (PatientHasRelatedDataException ex)
-        {
-            context.Response.StatusCode = 409;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "HasRelatedData",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-        catch (InvalidBloodTypeException ex)
-        {
-            context.Response.StatusCode = 400;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                error = "InvalidBloodType",
-                message = ex.Message,
-                timestamp = DateTime.UtcNow
-            });
-        }
-    }
-}
-```
-
-### Validation Rules
-```csharp
-public class PatientValidator : AbstractValidator<CreatePatientDto>
-{
-    public PatientValidator()
-    {
-        RuleFor(x => x.PatientName)
-            .NotEmpty().WithMessage("Patient name is required")
-            .Length(3, 50).WithMessage("Patient name must be 3-50 characters")
-            .Matches(@"^[a-zA-Z\s]+$").WithMessage("Patient name can only contain letters and spaces");
-
-        RuleFor(x => x.MedicalHistory)
-            .MaximumLength(1000).WithMessage("Medical history cannot exceed 1000 characters");
-
-        RuleFor(x => x.DateOfBirth)
-            .Must(BeValidDate).WithMessage("Date of birth must be a valid date")
-            .Must(BePastDate).WithMessage("Date of birth cannot be in the future");
-
-        RuleFor(x => x.Gender)
-            .Must(BeValidGender).WithMessage("Gender must be Male or Female");
-
-        RuleFor(x => x.BloodType)
-            .Must(BeValidBloodType).WithMessage("Invalid blood type. Valid types: A+, A-, B+, B-, AB+, AB-, O+, O-");
-
-        RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("User ID is required")
-            .GreaterThan(0).WithMessage("User ID must be positive");
-    }
-
-    private bool BeValidDate(DateTime? date)
-    {
-        return !date.HasValue || date.Value <= DateTime.UtcNow;
-    }
-
-    private bool BePastDate(DateTime? date)
-    {
-        return !date.HasValue || date.Value < DateTime.UtcNow;
-    }
-
-    private bool BeValidGender(string gender)
-    {
-        if (string.IsNullOrEmpty(gender)) return true;
-        return gender == "Male" || gender == "Female";
-    }
-
-    private bool BeValidBloodType(string bloodType)
-    {
-        if (string.IsNullOrEmpty(bloodType)) return true;
-        var validTypes = new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-" };
-        return validTypes.Contains(bloodType);
-    }
-}
-```
-
----
-
-## Analytics & Reporting
-
-### Advanced Patient Analytics
-```csharp
-public class PatientAnalyticsService
-{
-    public async Task<PatientHealthReport> GetPatientHealthReportAsync(int patientId, DateTime startDate, DateTime endDate)
-    {
-        var patient = await _patientService.GetPatientByIdAsync(patientId);
-        if (patient == null)
-            throw new ArgumentException("Patient not found");
-
-        // Get all related data
-        var consultations = await _consultationService.GetConsultationsByPatientAsync(patientId, startDate, endDate);
-        var appointments = await _appointmentService.GetPatientAppointmentsAsync(patientId, startDate, endDate);
-        var medicineRequests = await _medicineService.GetMedicineRequestsByPatientAsync(patientId, startDate, endDate);
-        var labResults = await _labService.GetPatientLabResultsAsync(patientId, startDate, endDate);
-
-        // Calculate health metrics
-        var healthScore = CalculateHealthScore(consultations, labResults);
-        var riskFactors = IdentifyRiskFactors(patient, consultations, labResults);
-        var treatmentCompliance = CalculateTreatmentCompliance(medicineRequests, appointments);
-
-        return new PatientHealthReport
-        {
-            PatientId = patientId,
-            PatientName = patient.PatientName,
-            Period = $"{startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}",
-
-            // Health Metrics
-            HealthScore = healthScore,
-            RiskLevel = DetermineRiskLevel(riskFactors),
-            BloodPressureTrend = CalculateBloodPressureTrend(labResults),
-            BloodSugarTrend = CalculateBloodSugarTrend(labResults),
-            CholesterolLevels = CalculateCholesterolLevels(labResults),
-
-            // Activity Metrics
-            ConsultationFrequency = CalculateConsultationFrequency(consultations),
-            AppointmentAdherence = CalculateAppointmentAdherence(appointments),
-            MedicineCompliance = treatmentCompliance,
-            EmergencyVisits = CountEmergencyVisits(consultations),
-
-            // Risk Factors
-            IdentifiedRiskFactors = riskFactors,
-            ChronicConditions = IdentifyChronicConditions(patient.MedicalHistory),
-            LifestyleFactors = AnalyzeLifestyleFactors(consultations),
-
-            // Recommendations
-            HealthRecommendations = GenerateHealthRecommendations(healthScore, riskFactors, treatmentCompliance),
-            FollowUpActions = DetermineFollowUpActions(consultations, labResults),
-            PreventiveMeasures = SuggestPreventiveMeasures(patient, riskFactors)
-        };
-    }
-
-    private List<string> GenerateHealthRecommendations(int healthScore, List<string> riskFactors, double complianceRate)
-    {
-        var recommendations = new List<string>();
-
-        if (healthScore < 70)
-            recommendations.Add("Schedule a comprehensive health check-up");
-
-        if (riskFactors.Contains("High Blood Pressure"))
-            recommendations.Add("Monitor blood pressure daily and reduce sodium intake");
-
-        if (riskFactors.Contains("High Cholesterol"))
-            recommendations.Add("Consider dietary changes and regular exercise");
-
-        if (complianceRate < 80)
-            recommendations.Add("Improve medication and appointment adherence");
-
-        if (riskFactors.Contains("Diabetes"))
-            recommendations.Add("Regular blood sugar monitoring and diet management");
-
-        return recommendations;
-    }
-}
-```
-
-### Export Functionality
-```csharp
-public class PatientExportService
-{
-    public async Task<byte[]> ExportPatientsToExcelAsync(PatientFilterDto filter)
-    {
-        var patients = await _patientService.GetPatientsAsync(filter);
-
-        using var package = new ExcelPackage();
-        var worksheet = package.Workbook.Worksheets.Add("Patients");
-
-        // Add headers
-        worksheet.Cells[1, 1].Value = "Patient ID";
-        worksheet.Cells[1, 2].Value = "Patient Name";
-        worksheet.Cells[1, 3].Value = "Date of Birth";
-        worksheet.Cells[1, 4].Value = "Age";
-        worksheet.Cells[1, 5].Value = "Gender";
-        worksheet.Cells[1, 6].Value = "Blood Type";
-        worksheet.Cells[1, 7].Value = "Medical History";
-        worksheet.Cells[1, 8].Value = "NGO";
-        worksheet.Cells[1, 9].Value = "Consultations";
-        worksheet.Cells[1, 10].Value = "Appointments";
-        worksheet.Cells[1, 11].Value = "Medicine Requests";
-        worksheet.Cells[1, 12].Value = "Status";
-
-        // Add data
-        int row = 2;
-        foreach (var patient in patients.Items)
-        {
-            worksheet.Cells[row, 1].Value = patient.PatientId;
-            worksheet.Cells[row, 2].Value = patient.PatientName;
-            worksheet.Cells[row, 3].Value = patient.DateOfBirth?.ToString("yyyy-MM-dd");
-            worksheet.Cells[row, 4].Value = patient.Age;
-            worksheet.Cells[row, 5].Value = patient.Gender;
-            worksheet.Cells[row, 6].Value = patient.BloodType;
-            worksheet.Cells[row, 7].Value = patient.MedicalHistory;
-            worksheet.Cells[row, 8].Value = patient.NGO?.OrganizationName;
-            worksheet.Cells[row, 9].Value = patient.TotalConsultations;
-            worksheet.Cells[row, 10].Value = patient.TotalAppointments;
-            worksheet.Cells[row, 11].Value = patient.TotalMedicineRequests;
-            worksheet.Cells[row, 12].Value = patient.IsActive ? "Active" : "Inactive";
-            row++;
-        }
-
-        // Format headers
-        using (var range = worksheet.Cells[1, 1, 1, 12])
-        {
-            range.Style.Font.Bold = true;
-            range.Style.Fill.PatternType = ExcelFillStyle.Solid;
-            range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-        }
-
-        // Auto-fit columns
-        worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-
-        return package.GetAsByteArray();
-    }
-
-    public async Task<byte[]> ExportPatientMedicalRecordAsync(int patientId)
-    {
-        var patient = await _patientService.GetPatientByIdAsync(patientId);
-        if (patient == null)
-            throw new ArgumentException("Patient not found");
-
-        var document = new Document();
-        using var memoryStream = new MemoryStream();
-        var writer = PdfWriter.GetInstance(document, memoryStream);
-
-        document.Open();
-
-        // Add header
-        document.Add(new Paragraph("PATIENT MEDICAL RECORD")
-        {
-            Alignment = Element.ALIGN_CENTER,
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 18)
-        });
-
-        document.Add(new Paragraph($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm}"));
-        document.Add(Chunk.NEWLINE);
-
-        // Add patient information
-        document.Add(new Paragraph("Patient Information")
-        {
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14)
-        });
-
-        var infoTable = new PdfPTable(2)
-        {
-            WidthPercentage = 100,
-            SpacingBefore = 10f,
-            SpacingAfter = 10f
-        };
-
-        infoTable.AddCell("Patient ID:");
-        infoTable.AddCell(patient.PatientId.ToString());
-        infoTable.AddCell("Name:");
-        infoTable.AddCell(patient.PatientName);
-        infoTable.AddCell("Date of Birth:");
-        infoTable.AddCell(patient.DateOfBirth?.ToString("yyyy-MM-dd") ?? "N/A");
-        infoTable.AddCell("Age:");
-        infoTable.AddCell(patient.Age?.ToString() ?? "N/A");
-        infoTable.AddCell("Gender:");
-        infoTable.AddCell(patient.Gender ?? "N/A");
-        infoTable.AddCell("Blood Type:");
-        infoTable.AddCell(patient.BloodType ?? "N/A");
-
-        document.Add(infoTable);
-
-        // Add medical history
-        if (!string.IsNullOrEmpty(patient.MedicalHistory))
-        {
-            document.Add(new Paragraph("Medical History")
-            {
-                Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14),
-                SpacingBefore = 20f
-            });
-            document.Add(new Paragraph(patient.MedicalHistory)
-            {
-                SpacingBefore = 10f
-            });
-        }
-
-        // Add statistics
-        document.Add(new Paragraph("Medical Statistics")
-        {
-            Font = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 14),
-            SpacingBefore = 20f
-        });
-
-        var statsTable = new PdfPTable(2)
-        {
-            WidthPercentage = 100,
-            SpacingBefore = 10f
-        };
-
-        statsTable.AddCell("Total Consultations:");
-        statsTable.AddCell(patient.TotalConsultations.ToString());
-        statsTable.AddCell("Total Appointments:");
-        statsTable.AddCell(patient.TotalAppointments.ToString());
-        statsTable.AddCell("Medicine Requests:");
-        statsTable.AddCell(patient.TotalMedicineRequests.ToString());
-
-        document.Add(statsTable);
-
-        document.Close();
-        return memoryStream.ToArray();
-    }
-}
-```
-
----
-
-## Best Practices
-
-### For API Consumers
-1. **Use Filtering**: Always filter patients by relevant criteria when possible
-2. **Implement Caching**: Cache patient lists and profiles for better performance
-3. **Handle Pagination**: Implement proper pagination for large patient datasets
-4. **Validate Data**: Check patient existence and validity before operations
-5. **Monitor Activity**: Track patient engagement and health metrics
-
-### For Implementation
-1. **Database Transactions**: Use transactions for patient profile updates
-2. **Soft Deletes**: Consider soft delete pattern for audit trails
-3. **Background Jobs**: Process statistics and reports asynchronously
-4. **Rate Limiting**: Implement rate limiting for patient data access
-5. **Monitoring**: Track API performance and patient data access patterns
-
-### Security Best Practices
-1. **Medical Data Protection**: Encrypt sensitive medical information
-2. **Access Control**: Implement strict role-based access control
-3. **Input Validation**: Validate all inputs, especially free-text medical fields
-4. **Audit Logging**: Log all patient data access and modifications
-5. **Data Retention**: Follow healthcare data retention regulations (HIPAA, GDPR)
-
----
-
-## Future Enhancements
-
-### Planned Features
-1. **Advanced Health Monitoring**:
-   - `POST /api/Patients/{id}/vitals` - Record patient vitals
-   - `GET /api/Patients/{id}/vitals` - Get patient vital history
-   - `GET /api/Patients/{id}/health-timeline` - Health timeline visualization
-   - `POST /api/Patients/{id}/health-alerts` - Set up health alerts
-   - `GET /api/Patients/{id}/risk-assessment` - Health risk assessment
-
-2. **Family & Emergency Contacts**:
-   - `POST /api/Patients/{id}/emergency-contacts` - Add emergency contact
-   - `GET /api/Patients/{id}/emergency-contacts` - Get emergency contacts
-   - `POST /api/Patients/{id}/family-members` - Add family member
-   - `GET /api/Patients/{id}/family-history` - Family medical history
-
-3. **Integration Endpoints**:
-   - `POST /api/Patients/import` - Bulk import patients
-   - `GET /api/Patients/export` - Export patients data
-   - `POST /api/Patients/{id}/medical-records` - Upload medical records
-   - `GET /api/Patients/{id}/insurance` - Get insurance information
-   - `POST /api/Patients/{id}/insurance` - Update insurance info
-
-4. **Telehealth Features**:
-   - `POST /api/Patients/{id}/enable-telehealth` - Enable telehealth access
-   - `GET /api/Patients/telehealth` - Get telehealth patients
-   - `POST /api/Patients/{id}/device-sync` - Sync health device data
-   - `GET /api/Patients/{id}/device-data` - Get device data
-
----
-
-## Testing Strategy
-
-### Unit Tests
-```csharp
-[TestClass]
+[TestFixture]
 public class PatientServiceTests
 {
-    [TestMethod]
-    public async Task CreatePatientAsync_ValidData_CreatesPatient()
+    private PatientService _patientService;
+    
+    [Test]
+    public async Task CreatePatientAsync_ValidData_CreatesPatientAndUpdatesUserRole()
     {
         // Arrange
-        var mockContext = new Mock<ApplicationDbContext>();
-        var mockMapper = new Mock<IMapper>();
-        var mockLogger = new Mock<ILogger<PatientService>>();
-        var service = new PatientService(mockContext.Object, mockMapper.Object, mockLogger.Object);
-        
-        var dto = new CreatePatientDto
-        {
-            PatientName = "John Doe",
-            UserId = 1,
-            Gender = "Male",
-            BloodType = "A+"
-        };
-
-        // Act
-        var result = await service.CreatePatientAsync(dto);
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual("John Doe", result.PatientName);
-        Assert.AreEqual("A+", result.BloodType);
-    }
-
-    [TestMethod]
-    [ExpectedException(typeof(ArgumentException))]
-    public async Task CreatePatientAsync_InvalidUserId_ThrowsException()
-    {
-        // Arrange
-        var mockContext = new Mock<ApplicationDbContext>();
-        mockContext.Setup(c => c.Users.FindAsync(It.IsAny<int>())).ReturnsAsync((User)null);
-        var service = new PatientService(mockContext.Object, mockMapper.Object, mockLogger.Object);
-
-        var dto = new CreatePatientDto
-        {
-            PatientName = "John Doe",
-            UserId = 999, // Non-existent user
-            Gender = "Male",
-            BloodType = "A+"
-        };
-
-        // Act & Assert
-        await service.CreatePatientAsync(dto);
-    }
-}
-```
-
-### Integration Tests
-```csharp
-[TestClass]
-public class PatientsControllerIntegrationTests : IntegrationTestBase
-{
-    [TestMethod]
-    public async Task GetPatients_AdminUser_ReturnsPatients()
-    {
-        // Arrange
-        var client = CreateAuthenticatedClient(UserRole.Admin);
-
-        // Act
-        var response = await client.GetAsync("/api/Patients");
-
-        // Assert
-        response.EnsureSuccessStatusCode();
-        var patients = await response.Content.ReadFromJsonAsync<PagedResult<PatientDto>>();
-        Assert.IsNotNull(patients);
-        Assert.IsTrue(patients.Items.Count > 0);
-    }
-
-    [TestMethod]
-    public async Task CreatePatient_AdminUser_CreatesPatient()
-    {
-        // Arrange
-        var client = CreateAuthenticatedClient(UserRole.Admin);
         var createDto = new CreatePatientDto
         {
             PatientName = "Test Patient",
-            UserId = 1, // Existing user
-            Gender = "Male",
-            BloodType = "O+"
+            UserId = 1,
+            BloodType = "O+",
+            Gender = "Male"
         };
-
+        
         // Act
-        var response = await client.PostAsJsonAsync("/api/Patients", createDto);
-
+        var result = await _patientService.CreatePatientAsync(createDto);
+        
         // Assert
-        response.EnsureSuccessStatusCode();
-        var patient = await response.Content.ReadFromJsonAsync<PatientDto>();
-        Assert.IsNotNull(patient);
-        Assert.AreEqual("Test Patient", patient.PatientName);
-        Assert.AreEqual("O+", patient.BloodType);
+        Assert.NotNull(result);
+        Assert.AreEqual("Test Patient", result.PatientName);
+        Assert.AreEqual("O+", result.BloodType);
+        // Verify user role was updated to "Patient"
     }
-}
-```
-
-### Performance Tests
-```csharp
-[TestClass]
-public class PatientPerformanceTests
-{
-    [TestMethod]
-    public async Task GetPatients_WithFilters_PerformanceTest()
+    
+    [Test]
+    public void CreatePatientAsync_InvalidBloodType_ThrowsArgumentException()
     {
         // Arrange
-        var stopwatch = new Stopwatch();
-        var service = new PatientService(/* dependencies */);
-        var filter = new PatientFilterDto
+        var createDto = new CreatePatientDto
         {
-            Gender = "Male",
-            MinAge = 18,
-            PageSize = 50
+            PatientName = "Test Patient",
+            UserId = 1,
+            BloodType = "XYZ", // Invalid
+            Gender = "Male"
         };
-
-        // Act
-        stopwatch.Start();
-        var result = await service.GetPatientsAsync(filter);
-        stopwatch.Stop();
-
-        // Assert
-        Assert.IsTrue(stopwatch.ElapsedMilliseconds < 500,
-            $"Query took {stopwatch.ElapsedMilliseconds}ms, expected < 500ms");
-        Assert.AreEqual(50, result.Items.Count);
+        
+        // Act & Assert
+        Assert.ThrowsAsync<ArgumentException>(() => 
+            _patientService.CreatePatientAsync(createDto));
     }
+    
+    [Test]
+    public async Task GetPatientsByBloodTypeAsync_ValidType_ReturnsMatchingPatients()
+    {
+        // Arrange
+        var bloodType = "O+";
+        
+        // Act
+        var patients = await _patientService.GetPatientsByBloodTypeAsync(bloodType);
+        
+        // Assert
+        Assert.IsNotNull(patients);
+        Assert.IsTrue(patients.All(p => p.BloodType == bloodType));
+    }
+}
+```
+
+### **Integration Tests:**
+
+1. **End-to-End Patient Workflow**
+   - Complete patient registration to profile management
+   - Medical history updates and retrieval
+   - Service integration (appointments, consultations)
+   - Data export and reporting
+
+2. **Security and Access Control Tests**
+   - Role-based access verification
+   - Patient data privacy enforcement
+   - Audit logging completeness
+   - Authentication requirement validation
+
+3. **Performance Tests**
+   - Load testing with concurrent patient registrations
+   - Search performance with large datasets
+   - Statistics generation under load
+   - Database query optimization verification
+
+### **Medical Data Validation Tests:**
+
+```csharp
+[Test]
+public void AnalyzeMedicalHistory_ContainsDiabetes_DetectsChronicCondition()
+{
+    // Arrange
+    var medicalHistory = "Patient has Type 2 diabetes since 2018";
+    var analyzer = new MedicalHistoryAnalyzer();
+    
+    // Act
+    var analysis = analyzer.Analyze(medicalHistory);
+    
+    // Assert
+    Assert.IsTrue(analysis.HasDiabetes);
+    Assert.IsTrue(analysis.HasChronicConditions);
+}
+
+[Test]
+public void ExtractAllergies_FromMedicalHistory_ReturnsAllergyList()
+{
+    // Arrange
+    var medicalHistory = "Allergies: Penicillin, Peanuts. No other known allergies.";
+    
+    // Act
+    var allergies = MedicalHistoryParser.ExtractAllergies(medicalHistory);
+    
+    // Assert
+    Assert.Contains("Penicillin", allergies);
+    Assert.Contains("Peanuts", allergies);
+    Assert.AreEqual(2, allergies.Count);
 }
 ```
 
 ---
 
-## Support & Documentation
+## **Usage Scenarios**
 
-### Getting Help
-- **API Support**: patients-api@healthaid.com
-- **Technical Issues**: dev-support@healthaid.com
-- **Medical Data Inquiries**: medical-data@healthaid.com
-- **Documentation**: https://docs.healthaid.com/api/patients
-- **Developer Portal**: https://developer.healthaid.com
+### **Scenario 1: New Patient Registration**
+**User Story:** "As a new user, I want to create my patient profile so I can access healthcare services on the platform."
 
-### Service Level Agreement (SLA)
-- **Availability**: 99.9% uptime for critical endpoints
-- **Response Time**: < 200ms for 95% of requests
-- **Support Hours**: 24/7 for critical medical systems
-- **Data Freshness**: Patient data updated in real-time
+**Steps:**
+1. User completes platform registration
+2. System prompts for patient profile creation
+3. User provides personal and medical information
+4. System validates blood type and other data
+5. Patient profile created and linked to user account
+6. User role updated to "Patient"
+7. Profile available for all healthcare services
 
-### Emergency Contact
-- **Critical System Issues**: +1-800-HEALTH-AID (24/7)
-- **Patient Data Emergencies**: patients-emergency@healthaid.com
-- **Medical Emergency Coordination**: emergency-coordination@healthaid.com
+### **Scenario 2: Doctor Reviewing Patient Profile**
+**User Story:** "As a doctor, I need to review a patient's complete medical history before consultation."
+
+**Steps:**
+1. Doctor accesses patient list
+2. Filters or searches for specific patient
+3. Views comprehensive patient profile
+4. Reviews medical history and chronic conditions
+5. Checks previous consultations and treatments
+6. Notes allergies and contraindications
+7. Prepares for informed consultation
+
+### **Scenario 3: NGO Program Management**
+**User Story:** "As an NGO administrator, I need to manage all patients in our healthcare program."
+
+**Steps:**
+1. NGO admin accesses patients by NGO endpoint
+2. Views all patients affiliated with their organization
+3. Reviews demographic statistics for program planning
+4. Identifies patients needing specific interventions
+5. Tracks healthcare service utilization
+6. Generates reports for funding and evaluation
+7. Updates patient information as needed
+
+### **Scenario 4: Emergency Blood Matching**
+**User Story:** "As an emergency coordinator, I need to find patients with specific blood types urgently."
+
+**Steps:**
+1. Emergency situation identified requiring specific blood type
+2. Coordinator uses blood type filter endpoint
+3. Retrieves list of all patients with matching blood type
+4. Filters by location or availability (future enhancement)
+5. Contacts potential donors through secure system
+6. Coordinates emergency response based on available donors
+
+### **Scenario 5: Public Health Analytics**
+**User Story:** "As a public health official, I need demographic and health statistics for planning."
+
+**Steps:**
+1. Official accesses patient statistics endpoint
+2. Reviews gender, age, and blood type distributions
+3. Analyzes chronic condition prevalence
+4. Identifies healthcare service gaps
+5. Plans targeted health interventions
+6. Tracks new patient registrations for growth analysis
+7. Uses data for resource allocation and policy planning
 
 ---
 
-## Related APIs
-- **Users API**: User account management
-- **Doctors API**: Healthcare provider information
-- **Appointments API**: Patient appointment scheduling
-- **Consultations API**: Doctor-patient consultations
-- **Medicine API**: Medicine requests and prescriptions
-- **NGOs API**: Non-governmental organizations
-- **Laboratory API**: Test results and reports
+## **Future Enhancement Roadmap**
+
+### **Phase 1: Enhanced Medical Data Management (Next 3 Months)**
+1. **Structured Medical History**
+   - Condition-specific data fields
+   - Medication tracking with dosage and frequency
+   - Allergy severity and reaction documentation
+   - Immunization history tracking
+
+2. **Family Medical History Module**
+   - Genetic condition tracking
+   - Hereditary risk assessment
+   - Family member health profiles (with consent)
+   - Genetic counseling integration
+
+3. **Advanced Search Capabilities**
+   - Medical condition-based filtering
+   - Medication interaction checking
+   - Symptom pattern recognition
+   - Treatment outcome tracking
+
+### **Phase 2: Patient Engagement Features (3-6 Months)**
+1. **Patient Portal Enhancement**
+   - Health dashboard with key metrics
+   - Appointment and medication reminders
+   - Health goal setting and tracking
+   - Educational content delivery
+
+2. **Wearable Device Integration**
+   - Vital sign monitoring (heart rate, blood pressure)
+   - Activity and sleep pattern tracking
+   - Health trend analysis and alerts
+   - Remote patient monitoring
+
+3. **Health Risk Assessment**
+   - Personalized risk scoring
+   - Preventive care recommendations
+   - Early intervention alerts
+   - Lifestyle modification guidance
+
+### **Phase 3: Advanced Analytics (6-12 Months)**
+1. **Predictive Health Analytics**
+   - Disease risk prediction models
+   - Hospitalization risk scoring
+   - Treatment outcome forecasting
+   - Readmission prevention
+
+2. **Population Health Management**
+   - Community health trend analysis
+   - Outbreak detection and tracking
+   - Healthcare resource optimization
+   - Public health intervention planning
+
+3. **Research Data Platform**
+   - Anonymized data sets for research
+   - Clinical trial participant matching
+   - Treatment effectiveness studies
+   - Healthcare outcome benchmarking
+
+### **Phase 4: Comprehensive Healthcare Ecosystem (12+ Months)**
+1. **Interoperability Standards**
+   - HL7 FHIR integration for data exchange
+   - Cross-institution patient record sharing
+   - International health data standards
+   - Blockchain-based health records
+
+2. **AI-Powered Health Assistant**
+   - Symptom-based condition prediction
+   - Medication adherence monitoring
+   - Personalized health recommendations
+   - Virtual health coaching
+
+3. **Global Health Network**
+   - Cross-border patient data sharing (with consent)
+   - International specialist consultations
+   - Global health initiative participation
+   - Humanitarian healthcare coordination
 
 ---
 
-## Changelog
+## **Compliance and Regulatory Framework**
 
-### v1.3.0 (Current)
-- Added patient medical summary endpoint
-- Enhanced filtering with age range and medical history flags
-- Added comprehensive statistics endpoint
-- Added blood type validation and management
-- Improved performance with optimized queries
+### **Healthcare Data Standards:**
 
-### v1.2.0
-- Added patient-by-NGO lookup endpoint
-- Added patient-by-user lookup endpoint
-- Enhanced security and access control
-- Added blood types listing endpoint
-- Improved validation and error handling
+1. **Data Quality Standards**
+   - Standardized medical terminology (SNOMED CT, ICD-10)
+   - Consistent data entry formats
+   - Data validation and cleaning procedures
+   - Regular data quality audits
 
-### v1.1.0
-- Added toggle active status endpoint
-- Added patient statistics
-- Added medical history chronic condition detection
-- Added patient existence check
-- Improved validation and error handling
+2. **Interoperability Compliance**
+   - Health data exchange standards
+   - API compatibility with other healthcare systems
+   - Data export in standard formats (CSV, JSON, XML)
+   - System integration documentation
 
-### v1.0.0
-- Initial release with basic CRUD operations
-- Role-based access control
-- Integration with user management
-- Basic filtering and pagination
-- NGO association support
+3. **Clinical Documentation Standards**
+   - SOAP note format support
+   - Problem-oriented medical records
+   - Progress note templates
+   - Discharge summary standards
 
-### Planned for v1.4.0
-- Advanced health monitoring and vitals tracking
-- Family medical history and emergency contacts
-- Bulk import/export functionality
-- Telehealth integration
-- Real-time health alerts and notifications
-- Insurance information management
+### **Privacy and Security Compliance:**
+
+1. **International Standards**
+   - GDPR compliance for European patients
+   - HIPAA-equivalent protections
+   - ISO 27001 information security
+   - Local Palestinian healthcare regulations
+
+2. **Consent Management**
+   - Granular consent for different data types
+   - Consent expiration and renewal
+   - Emergency access protocols
+   - Minor and dependent consent handling
+
+3. **Data Governance**
+   - Data retention and deletion policies
+   - Data access audit trails
+   - Breach notification procedures
+   - Data protection impact assessments
+
+### **Ethical Considerations:**
+
+1. **Patient Autonomy**
+   - Control over personal health information
+   - Right to access and correct data
+   - Opt-out options for data sharing
+   - Transparent data usage policies
+
+2. **Health Equity**
+   - Accessibility for all demographic groups
+   - Language and literacy considerations
+   - Disability access accommodations
+   - Cultural sensitivity in healthcare delivery
+
+3. **Community Benefit**
+   - Public health data contribution (anonymized)
+   - Healthcare resource optimization
+   - Emergency response coordination
+   - Health education and promotion
+
+---
+
+## **Support and Maintenance Procedures**
+
+### **Technical Support:**
+
+1. **API Documentation**
+   - Swagger/OpenAPI documentation at `/swagger/patients`
+   - Interactive testing interface
+   - Code samples for common integrations
+   - Error handling guidance
+
+2. **Integration Support**
+   - Healthcare system integration guides
+   - Data migration assistance
+   - API version management
+   - Third-party system compatibility
+
+3. **Troubleshooting Resources**
+   - Common issue resolution guides
+   - Performance optimization tips
+   - Database connectivity troubleshooting
+   - Security configuration guidance
+
+### **System Maintenance:**
+
+1. **Regular Updates**
+   - Security patch deployment
+   - Performance optimization releases
+   - Feature enhancements
+   - Bug fixes and stability improvements
+
+2. **Data Management**
+   - Regular database backups
+   - Data archiving strategies
+   - Data migration procedures
+   - Disaster recovery planning
+
+3. **Monitoring and Alerting**
+   - System performance monitoring
+   - Error rate tracking and alerting
+   - Usage pattern analysis
+   - Security incident detection
+
+### **User Support:**
+
+1. **Patient Support**
+   - Profile management assistance
+   - Data privacy inquiries
+   - Account access issues
+   - Feature usage guidance
+
+2. **Healthcare Provider Support**
+   - Patient data access training
+   - Reporting tool usage
+   - Integration with clinical workflows
+   - Data entry best practices
+
+3. **Administrator Training**
+   - System configuration training
+   - User management procedures
+   - Reporting and analytics training
+   - Security and compliance training
+
+---
+
+## **Conclusion**
+
+The Patients Management System forms the foundational layer of the HealthPal platform, serving as the central repository for all patient-related data and the integration point for all healthcare services. By providing comprehensive patient profile management, robust data security, and extensive integration capabilities, this system enables:
+
+### **Key Achievements:**
+1. **Unified Patient Records** - Centralized health information across all services
+2. **Secure Data Management** - Robust privacy controls and access management
+3. **Comprehensive Analytics** - Demographic and health statistics for informed decision-making
+4. **Seamless Integration** - Connection point for all platform healthcare services
+5. **Scalable Architecture** - Support for growing patient populations and service expansion
+
+### **Impact on Palestinian Healthcare:**
+1. **Improved Care Coordination** - Better information sharing among healthcare providers
+2. **Enhanced Patient Safety** - Comprehensive medical history access for informed treatment
+3. **Efficient Resource Allocation** - Data-driven planning for healthcare services
+4. **Health Equity Promotion** - Accessible healthcare for all demographic groups
+5. **Public Health Advancement** - Aggregated data for community health planning
+
+This implementation demonstrates our commitment to building a patient-centered healthcare platform that respects privacy, promotes health equity, and leverages technology to improve healthcare outcomes in Palestine.
+
+---
+
+**Development Team:** Sara Samara
+**Academic Course:** Advanced Software Engineering
+**Instructor:** Dr. Amjad AbuHassan
+**University:** NNU
+**Semester:** Fall 2025
+**Project:** HealthPal - Digital Healthcare Platform
+**Module:** Patients Management System
+**Documentation Version:** 1.0
+**Last Updated:** [Current Date]
